@@ -1,6 +1,7 @@
 package org.ssd.project;
 
 import io.github.cdimascio.dotenv.Dotenv;
+import java.util.Optional;
 import java.util.Scanner;
 import javafx.application.Application;
 import javafx.scene.Scene;
@@ -61,6 +62,12 @@ public class Main extends Application {
         System.out.print("Enter the code sent to your email: ");
         String code = scanner.nextLine().trim();
         System.out.println(authService.completeRegistration(email, code));
+        Optional<User> self = authService.findUserByEmail(email);
+        if (self.isEmpty()) {
+            System.out.println("Failed to get the account");
+        } else {
+            authService.deleteAccount(self.get());
+        }
     }
 
     public static void main(String[] args) {

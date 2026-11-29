@@ -57,6 +57,9 @@ class AuthServiceVerificationTest {
             codes.add(code);
         }
 
+        @Override
+        public void sendDeleteAccountEmail(User user) {}
+
         String last() {
             return codes.get(codes.size() - 1);
         }

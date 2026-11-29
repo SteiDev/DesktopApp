@@ -29,6 +29,7 @@ public final class JakartaMailEmailService implements IEmailService, AutoCloseab
 
     private static final String WELCOME_SUBJECT = "Welcome! Your account has been created";
     private static final String VERIFICATION_SUBJECT = "Your verification code";
+    private static final String DELETE_ACCOUNT_SUBJECT = "Your account has been deleted";
     private static final int TIMEOUT_MILLIS = 10_000;
     private static final int SHUTDOWN_WAIT_SECONDS = 10;
 
@@ -99,6 +100,17 @@ public final class JakartaMailEmailService implements IEmailService, AutoCloseab
         }
     }
 
+    @Override
+    public void sendDeleteAccountEmail(User user) {
+        try {
+            executor.execute(() -> sendDelete(user));
+        } catch (RejectedExecutionException e) {
+            log.error(
+                    "Delete account email for user id={} not sent: service is shut down",
+                    user.id());
+        }
+    }
+
     private void sendWelcome(User user) {
         try {
             Transport.send(buildWelcomeMessage(user));
@@ -106,6 +118,19 @@ public final class JakartaMailEmailService implements IEmailService, AutoCloseab
         } catch (MessagingException | RuntimeException e) {
             /* Logs the id only, never the address */
             log.error("Could not send welcome email for user id={}: {}", user.id(), e.toString());
+        }
+    }
+
+    private void sendDelete(User user) {
+        try {
+            Transport.send(buildDeleteAccountMessage(user));
+            log.info("Delete account email sent for user id={}", user.id());
+        } catch (MessagingException | RuntimeException e) {
+            /* Logs the id only, never the address */
+            log.error(
+                    "Could not send delete account email for user id={}: {}",
+                    user.id(),
+                    e.toString());
         }
     }
 
@@ -121,9 +146,25 @@ public final class JakartaMailEmailService implements IEmailService, AutoCloseab
         return message;
     }
 
+    MimeMessage buildDeleteAccountMessage(User user) throws MessagingException {
+        MimeMessage message = new MimeMessage(session);
+        message.setFrom(senderAddress());
+        /* Strict parsing rejects malformed addresses, including ones with injected headers */
+        message.setRecipients(Message.RecipientType.TO, InternetAddress.parse(user.email(), true));
+        message.setSubject(DELETE_ACCOUNT_SUBJECT, "UTF-8");
+        message.setText(deleteAccounteBody(user.username()), "UTF-8");
+        message.setSentDate(new Date());
+        return message;
+    }
+
     private static String welcomeBody(String username) {
         return "Hi %s,%n%nYour account has been created successfully. ".formatted(username)
                 + "You can now log in with this email address.%n%n".formatted()
+                + "If you did not create this account, you can ignore this message.%n".formatted();
+    }
+
+    private static String deleteAccounteBody(String username) {
+        return "Hi %s,%n%nYour account has been deleted successfully. %n%n".formatted(username)
                 + "If you did not create this account, you can ignore this message.%n".formatted();
     }
 

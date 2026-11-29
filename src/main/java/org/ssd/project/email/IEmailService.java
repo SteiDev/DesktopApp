@@ -14,6 +14,8 @@ public interface IEmailService {
 
     void sendVerificationEmail(String username, String email, String code);
 
+    void sendDeleteAccountEmail(User user);
+
     /** Returns a no-op implementation used in tests or when email is disabled. */
     static IEmailService noOp() {
         return new IEmailService() {
@@ -22,6 +24,9 @@ public interface IEmailService {
 
             @Override
             public void sendVerificationEmail(String username, String email, String code) {}
+
+            @Override
+            public void sendDeleteAccountEmail(User user) {}
         };
     }
 }

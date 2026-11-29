@@ -106,6 +106,16 @@ public final class AuthService {
         return found;
     }
 
+    public Optional<User> findUserByEmail(String email) {
+        Optional<User> found = users.findByEmail(normalizeEmail(email));
+
+        if (found.isEmpty()) {
+            log.warn("No account matching {} found in the database", email);
+            return Optional.empty();
+        }
+        return found;
+    }
+
     /* Trims and makes the email lowercase */
     private static String normalizeEmail(String email) {
         return email == null ? null : email.trim().toLowerCase(Locale.ROOT);
@@ -146,8 +156,15 @@ public final class AuthService {
         }
     }
 
-    public boolean deleteById(long id) {
-        return users.deleteById(id);
+    public boolean deleteAccount(User user) {
+        boolean deletedSuccessfully = users.deleteById(user.id());
+
+        if (deletedSuccessfully) {
+            emails.sendDeleteAccountEmail(user);
+        } else {
+            log.error("Failed to delete account for user id={}: {}", user.id(), user.toString());
+        }
+        return deletedSuccessfully;
     }
 
     /**
