@@ -4,6 +4,9 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -16,6 +19,14 @@ public final class SQLiteStatsRepository implements IStatsRepository {
             "SELECT quizzes_completed FROM stats WHERE user_id = ?";
     private static final String UPDATE_ACCURACY = "UPDATE stats SET accuracy = ? WHERE user_id = ?";
     private static final String SELECT_ACCURACY = "SELECT accuracy FROM stats WHERE user_id = ?";
+
+    private static final String UPSERT_QUIZ_RESULT =
+            """
+            INSERT INTO quiz_results (user_id, quiz_number, score) VALUES (?, ?, ?)
+            ON CONFLICT(user_id, quiz_number) DO UPDATE SET score = excluded.score
+            """;
+    private static final String SELECT_QUIZ_RESULTS =
+            "SELECT quiz_number, score FROM quiz_results WHERE user_id = ?";
 
     private final SQLiteDatabase db;
 
@@ -102,5 +113,46 @@ public final class SQLiteStatsRepository implements IStatsRepository {
             throw new IllegalStateException("No stats for user id=" + userId);
         }
         return rs;
+    }
+
+    @Override
+    public void setQuizResults(long userId, int quizNumber, int score) {
+        if (quizNumber < 1 || quizNumber > QUIZ_COUNT) {
+            log.warn("Rejected quizNumber={} for user id={}", quizNumber, userId);
+            throw new IllegalArgumentException("quizNumber must be between 1 and " + QUIZ_COUNT);
+        }
+        if (score < 0) {
+            log.warn("Rejected negative score={} for user id={}", score, userId);
+            throw new IllegalArgumentException("score must not be negative");
+        }
+        try (Connection conn = db.connect();
+                PreparedStatement ps = conn.prepareStatement(UPSERT_QUIZ_RESULT)) {
+            ps.setLong(1, userId);
+            ps.setInt(2, quizNumber);
+            ps.setInt(3, score);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            // Also thrown by the foreign key when the user does not exist
+            log.error("Database error while saving quiz result: {}", e.toString());
+            throw new IllegalStateException("Database error while saving quiz result", e);
+        }
+    }
+
+    @Override
+    public List<Integer> getQuizResults(long userId) {
+        List<Integer> results = new ArrayList<>(Collections.nCopies(QUIZ_COUNT, (Integer) null));
+        try (Connection conn = db.connect();
+                PreparedStatement ps = conn.prepareStatement(SELECT_QUIZ_RESULTS)) {
+            ps.setLong(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    results.set(rs.getInt("quiz_number") - 1, rs.getInt("score"));
+                }
+            }
+        } catch (SQLException e) {
+            log.error("Database error while reading quiz results: {}", e.toString());
+            throw new IllegalStateException("Database error while reading quiz results", e);
+        }
+        return results;
     }
 }

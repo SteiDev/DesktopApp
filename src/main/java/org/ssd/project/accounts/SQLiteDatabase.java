@@ -36,6 +36,18 @@ public final class SQLiteDatabase {
             )
             """;
 
+    /* One row per (user, quiz). Quiz numbers are 1..20 */
+    private static final String CREATE_QUIZ_RESULTS =
+            """
+            CREATE TABLE IF NOT EXISTS quiz_results (
+                user_id     INTEGER NOT NULL,
+                quiz_number INTEGER NOT NULL CHECK (quiz_number BETWEEN 1 AND 20),
+                score       INTEGER NOT NULL CHECK (score >= 0),
+                PRIMARY KEY (user_id, quiz_number),
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            )
+            """;
+
     /* Every new user gets a stats row in the same transaction as the user insert */
     private static final String CREATE_STATS_TRIGGER =
             """
@@ -92,6 +104,7 @@ public final class SQLiteDatabase {
                 Statement st = conn.createStatement()) {
             st.execute(CREATE_USERS);
             st.execute(CREATE_STATS);
+            st.execute(CREATE_QUIZ_RESULTS);
             st.execute(CREATE_STATS_TRIGGER);
             log.info("Database schema ready ({})", url);
         } catch (SQLException e) {
