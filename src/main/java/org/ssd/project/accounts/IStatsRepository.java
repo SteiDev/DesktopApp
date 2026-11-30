@@ -4,6 +4,7 @@ import java.util.List;
 
 /** Stores and fetches per-user quiz statistics. */
 public interface IStatsRepository {
+    /* Do not forget to also change the quiz count in SQLiteDatabase if this is changed */
     int QUIZ_COUNT = 20;
 
     /**
