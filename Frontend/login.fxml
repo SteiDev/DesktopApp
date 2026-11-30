@@ -32,17 +32,17 @@
 
             <!-- Side-by-Side Buttons (Added fx:id to Login button) -->
             <HBox alignment="CENTER" spacing="25.0">
-                <Button fx:id="loginButton" text="Login" style="-fx-background-color: #4b4459; -fx-text-fill: white; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 25px; -fx-pref-width: 235px; -fx-pref-height: 58px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand; -fx-effect: dropshadow(three-pass-box, #1a1523, 0, 0, -5, 5);" />
-                <Button text="Register" style="-fx-background-color: #4b4459; -fx-text-fill: white; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 25px; -fx-pref-width: 235px; -fx-pref-height: 58px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand; -fx-effect: dropshadow(three-pass-box, #1a1523, 0, 0, -5, 5);" />
+                <Button fx:id="loginButton" text="Login" style="-fx-background-color: #bfa1db; -fx-text-fill: #2b2633; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 25px; -fx-pref-width: 235px; -fx-pref-height: 58px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand; -fx-effect: dropshadow(three-pass-box, #1a1523, 0, 0, -5, 5);" />
+                <Button text="Register" style="-fx-background-color: #bfa1db; -fx-text-fill: #2b2633; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 25px; -fx-pref-width: 235px; -fx-pref-height: 58px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand; -fx-effect: dropshadow(three-pass-box, #1a1523, 0, 0, -5, 5);" />
             </HBox>
         </VBox>
 
         <!-- Enter as Guest Button -->
-        <VBox alignment="CENTER" spacing="4.0" style="-fx-cursor: hand;">
-            <Label text="Enter as Guest" style="-fx-text-fill: #d1c7e0; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 23px; -fx-effect: dropshadow(three-pass-box, #1a1523, 0, 0, -3, 3);" />
-            <Region maxWidth="240.0" prefHeight="3.0" style="-fx-background-color: #d1c7e0;" />
+        <VBox fx:id="guestOption" alignment="CENTER" maxWidth="-Infinity" spacing="4.0" style="-fx-cursor: hand;">
+            <Label text="Enter as Guest" minWidth="-Infinity" style="-fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 23px; -fx-effect: dropshadow(three-pass-box, #1a1523, 0, 0, -3, 3);" />
+            <Region maxWidth="240.0" prefHeight="3.0" style="-fx-background-color: #bfa1db;" />
         </VBox>
-    </VBox>
+    </VBox> 
 
     <!-- Bottom-Right Shutdown Button -->
     <Button fx:id="shutdownButton" text="Shutdown" style="-fx-background-color: #4b4459; -fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 22px; -fx-pref-height: 48px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand; -fx-effect: dropshadow(three-pass-box, #1a1523, 0, 0, -3, 3);" AnchorPane.bottomAnchor="40.0" AnchorPane.rightAnchor="60.0" />

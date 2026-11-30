@@ -13,12 +13,10 @@ public class DashboardController {
     @FXML private HBox backButton;
 
     @FXML private Button synthMenuBtn;
-    @FXML private Button quizMenuBtn;
-    @FXML private Button dashboardMenuBtn;
+    @FXML private Button exercisesBtn;
+    @FXML private Button dashboardBtn;
 
     private Popup synthPopup;
-    private Popup quizPopup;
-    private Popup dashboardPopup;
     private Popup currentOpenPopup = null;
 
     @FXML
@@ -29,7 +27,7 @@ public class DashboardController {
         if (quizzesCompletedLabel != null) {
             quizzesCompletedLabel.setText("Quizzes Completed: " + quizzesCompleted);
         }
-        
+
         if (accuracyLabel != null) {
             accuracyLabel.setText(String.format("Answer Accuracy: %.1f%%", accuracy));
         }
@@ -38,48 +36,56 @@ public class DashboardController {
             recommendationLabel.setText(generateRecommendations(accuracy));
         }
 
-        setupCustomDropdownPopups();
+        setupSynthDropdownPopup();
+        setupDirectNavButtons();
 
         if (backButton != null) {
             backButton.setOnMouseClicked(event -> {
+                hideOpenPopup();
                 ScreenManager.switchTo("main_menu.fxml", "SoundLab - Main Menu");
             });
         }
     }
 
-    private void setupCustomDropdownPopups() {
+    private void setupDirectNavButtons() {
+        if (exercisesBtn != null) {
+            exercisesBtn.setOnAction(e -> {
+                hideOpenPopup();
+                // Replace "exercises.fxml" with your actual exercises FXML filename if named differently
+                MainMenuController.openOnExercises(); ScreenManager.switchTo("main_menu.fxml", "SoundLab - Exercises");
+            });
+        }
+
+        if (dashboardBtn != null) {
+            dashboardBtn.setOnAction(e -> {
+                hideOpenPopup();
+                ScreenManager.switchTo("dashboard.fxml", "SoundLab - Learning Dashboard");
+            });
+        }
+    }
+
+    private void setupSynthDropdownPopup() {
         synthPopup = createCustomPopup(
             new String[]{"Acoustic Grand Piano", "Organ", "Synth Lead"},
             new Runnable[]{
-                () -> { ScreenManager.switchTo("piano.fxml", "SoundLab - Acoustic Grand Piano"); },
-                () -> { ScreenManager.switchTo("organ.fxml", "SoundLab - 3-Manual Organ"); },
-                () -> { ScreenManager.switchTo("synth_lead.fxml", "SoundLab - Synth Lead"); }
-            }
-        );
-
-        quizPopup = createCustomPopup(
-            new String[]{"Pitch Identification Quiz", "Interval Training Mode"},
-            new Runnable[]{
-                () -> { ScreenManager.switchTo("quiz.fxml", "SoundLab - Ear Training Quiz"); },
-                () -> { ScreenManager.switchTo("quiz.fxml", "SoundLab - Ear Training Quiz"); }
-            }
-        );
-
-        // Exactly 1 item in both arrays so it never throws an array index error!
-        dashboardPopup = createCustomPopup(
-            new String[]{"Learning Dashboard"},
-            new Runnable[]{
-                () -> {} // Already on Dashboard
+                () -> ScreenManager.switchTo("piano.fxml", "SoundLab - Acoustic Grand Piano"),
+                () -> ScreenManager.switchTo("organ.fxml", "SoundLab - 3-Manual Organ"),
+                () -> ScreenManager.switchTo("synth_lead.fxml", "SoundLab - Synth Lead")
             }
         );
 
         synthPopup.setAutoHide(false);
-        quizPopup.setAutoHide(false);
-        dashboardPopup.setAutoHide(false);
 
-        if (synthMenuBtn != null) synthMenuBtn.setOnAction(e -> togglePopup(synthPopup, synthMenuBtn));
-        if (quizMenuBtn != null) quizMenuBtn.setOnAction(e -> togglePopup(quizPopup, quizMenuBtn));
-        if (dashboardMenuBtn != null) dashboardMenuBtn.setOnAction(e -> togglePopup(dashboardPopup, dashboardMenuBtn));
+        if (synthMenuBtn != null) {
+            synthMenuBtn.setOnAction(e -> togglePopup(synthPopup, synthMenuBtn));
+        }
+    }
+
+    private void hideOpenPopup() {
+        if (currentOpenPopup != null && currentOpenPopup.isShowing()) {
+            currentOpenPopup.hide();
+        }
+        currentOpenPopup = null;
     }
 
     private Popup createCustomPopup(String[] options, Runnable[] actions) {
@@ -101,7 +107,7 @@ public class DashboardController {
             Label optLabel = new Label(text);
             optLabel.setMaxWidth(Double.MAX_VALUE);
 
-            String idleStyle = 
+            String idleStyle =
                 "-fx-background-color: #3b3542; " +
                 "-fx-text-fill: #bfa1db; " +
                 "-fx-font-family: 'Super Mario World Text Box'; " +
@@ -109,7 +115,7 @@ public class DashboardController {
                 "-fx-padding: 8px 12px; " +
                 "-fx-cursor: hand;";
 
-            String hoverStyle = 
+            String hoverStyle =
                 "-fx-background-color: #bfa1db; " +
                 "-fx-text-fill: #1a1523; " +
                 "-fx-font-family: 'Super Mario World Text Box'; " +
@@ -123,6 +129,7 @@ public class DashboardController {
 
             optLabel.setOnMouseClicked(ev -> {
                 popup.hide();
+                currentOpenPopup = null;
                 action.run();
             });
 
@@ -141,7 +148,11 @@ public class DashboardController {
         if (currentOpenPopup == popup) {
             currentOpenPopup = null;
         } else {
-            popup.show(owner, owner.localToScreen(0, owner.getHeight()).getX(), owner.localToScreen(0, owner.getHeight()).getY() + 3);
+            popup.show(
+                owner,
+                owner.localToScreen(0, owner.getHeight()).getX(),
+                owner.localToScreen(0, owner.getHeight()).getY() + 3
+            );
             currentOpenPopup = popup;
         }
     }

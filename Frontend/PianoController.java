@@ -13,6 +13,10 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Popup;
 
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 import javax.sound.midi.MidiChannel;
 import javax.sound.midi.MidiSystem;
 import javax.sound.midi.Synthesizer;
@@ -24,18 +28,27 @@ public class PianoController {
     @FXML private AnchorPane loadingOverlay;
 
     @FXML private Button synthMenuBtn;
-    @FXML private Button quizMenuBtn;
-    @FXML private Button dashboardMenuBtn;
+    @FXML private Button exercisesBtn;
+    @FXML private Button dashboardBtn;
 
     @FXML private ToggleButton sustainPedalToggle;
     @FXML private Slider velocitySlider;
     @FXML private HBox backButton;
+    @FXML private Button pcOctDownBtn;
+    @FXML private Button pcOctUpBtn;
+    @FXML private Label pcRangeLabel;
+
+    private static final int LOWEST_NOTE = 36;  // C2
+    private static final int HIGHEST_NOTE = 96; // C7
+    private static final int MAX_PC_BASE = 72;  // C5
+
+    private int pcBaseMidi = 48; // C3
+    private final Map<Integer, Button> keyButtons = new HashMap<>();
+    private final Map<String, Integer> heldNotes = new LinkedHashMap<>(); // source -> MIDI note
 
     private Synthesizer midiSynth;
     private MidiChannel pianoChannel;
     private Popup synthPopup;
-    private Popup quizPopup;
-    private Popup dashboardPopup;
     private Popup currentOpenPopup = null;
 
     private static final String[] WHITE_NOTES = {"C", "D", "E", "F", "G", "A", "B"};
@@ -55,7 +68,10 @@ public class PianoController {
             @Override
             protected Void call() throws Exception {
                 initMidi();
-                Platform.runLater(() -> buildPianoKeyboard(pianoKeyboardContainer, 36));
+                Platform.runLater(() -> {
+                    buildPianoKeyboard(pianoKeyboardContainer, LOWEST_NOTE);
+                    updatePcRange();
+                });
                 return null;
             }
         };
@@ -71,10 +87,22 @@ public class PianoController {
 
         setupCustomDropdownPopups();
         setupPedalStyling(sustainPedalToggle);
+        if (sustainPedalToggle != null) {
+            sustainPedalToggle.selectedProperty().addListener((obs, was, isOn) -> applySustain());
+        }
+        if (pcOctDownBtn != null) pcOctDownBtn.setOnAction(e -> shiftPcOctave(-1));
+        if (pcOctUpBtn != null) pcOctUpBtn.setOnAction(e -> shiftPcOctave(1));
+
+        if (activeNoteLabel != null) {
+            LaptopKeyboard.bind(activeNoteLabel, new LaptopKeyboard.Listener() {
+                @Override public void keyDown(String sourceId, int offset) { pressLaptopKey(sourceId, offset); }
+                @Override public void keyUp(String sourceId) { releaseNote(sourceId); }
+                @Override public void allUp() { releaseAll(); }
+            }, () -> { hidePopup(); closeMidi(); });
+        }
 
         if (backButton != null) {
             backButton.setOnMouseClicked(e -> {
-                closeMidi();
                 ScreenManager.switchTo("main_menu.fxml", "SoundLab - Main Menu");
             });
         }
@@ -99,36 +127,35 @@ public class PianoController {
             new String[]{"Acoustic Grand Piano", "Organ", "Synth Lead"},
             new Runnable[]{
                 () -> {},
-                () -> { closeMidi(); ScreenManager.switchTo("organ.fxml", "SoundLab - 3-Manual Organ"); },
-                () -> { closeMidi(); ScreenManager.switchTo("synth_lead.fxml", "SoundLab - Synth Lead"); }
-            }
-        );
-
-        quizPopup = createCustomPopup(
-            new String[]{"Pitch Identification Quiz", "Interval Training Mode"},
-            new Runnable[]{
-                () -> { closeMidi(); ScreenManager.switchTo("quiz.fxml", "SoundLab - Ear Training Quiz"); },
-                () -> { closeMidi(); ScreenManager.switchTo("quiz.fxml", "SoundLab - Ear Training Quiz"); }
-            }
-        );
-
-        dashboardPopup = createCustomPopup(
-            new String[]{"Learning Dashboard"},
-            new Runnable[]{
-                () -> { closeMidi(); ScreenManager.switchTo("dashboard.fxml", "SoundLab - Learning Dashboard"); }
+                () -> { ScreenManager.switchTo("organ.fxml", "SoundLab - 3-Manual Organ"); },
+                () -> { ScreenManager.switchTo("synth_lead.fxml", "SoundLab - Synth Lead"); }
             }
         );
 
         synthPopup.setAutoHide(false);
-        quizPopup.setAutoHide(false);
-        dashboardPopup.setAutoHide(false);
-
+        
         if (synthMenuBtn != null) synthMenuBtn.setOnAction(e -> togglePopup(synthPopup, synthMenuBtn));
-        if (quizMenuBtn != null) quizMenuBtn.setOnAction(e -> togglePopup(quizPopup, quizMenuBtn));
-        if (dashboardMenuBtn != null) dashboardMenuBtn.setOnAction(e -> togglePopup(dashboardPopup, dashboardMenuBtn));
-    }
+        if (dashboardBtn != null) {
+            dashboardBtn.setOnAction(e -> {
+                if (currentOpenPopup != null && currentOpenPopup.isShowing()) {
+                    currentOpenPopup.hide();
+                    currentOpenPopup = null;
+                }
+                ScreenManager.switchTo("dashboard.fxml", "SoundLab - Learning Dashboard");
+            });
+        }
 
-    
+        if (exercisesBtn != null) {
+            exercisesBtn.setOnAction(e -> {
+                if (currentOpenPopup != null && currentOpenPopup.isShowing()) {
+                    currentOpenPopup.hide();
+                    currentOpenPopup = null;
+                }
+                MainMenuController.openOnExercises();
+                ScreenManager.switchTo("main_menu.fxml", "SoundLab - Exercises");
+            });
+        }
+    }
 
     private Popup createCustomPopup(String[] options, Runnable[] actions) {
         Popup popup = new Popup();
@@ -231,16 +258,7 @@ public class PianoController {
             whiteKey.setMaxSize(WHITE_KEY_W, WHITE_KEY_H);
             String idleStyle = "-fx-background-color: #e6dff0; -fx-text-fill: #3b3542; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 11px; -fx-padding: 0 0 12 0; -fx-border-color: #2b2633; -fx-border-width: 1px; -fx-cursor: hand;";
             String activeStyle = "-fx-background-color: #bfa1db; -fx-text-fill: #1a1523; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 11px; -fx-padding: 0 0 12 0; -fx-border-color: #2b2633; -fx-border-width: 1px; -fx-cursor: hand;";
-            whiteKey.setStyle(idleStyle);
-
-            whiteKey.setOnMousePressed(ev -> {
-                whiteKey.setStyle(activeStyle);
-                triggerPianoNote(finalNoteName, finalMidiNote, true);
-            });
-            whiteKey.setOnMouseReleased(ev -> {
-                whiteKey.setStyle(idleStyle);
-                triggerPianoNote(finalNoteName, finalMidiNote, false);
-            });
+            registerKey(finalNoteName, finalMidiNote, whiteKey, idleStyle, activeStyle);
 
             whiteRow.getChildren().add(whiteKey);
         }
@@ -264,20 +282,11 @@ public class PianoController {
                 blackKey.setMaxSize(BLACK_KEY_W, BLACK_KEY_H);
                 String idleStyle = "-fx-background-color: #2b2633; -fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 9px; -fx-padding: 0 0 6 0; -fx-border-color: #1a1523; -fx-border-width: 1px; -fx-cursor: hand;";
                 String activeStyle = "-fx-background-color: #4b4459; -fx-text-fill: white; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 9px; -fx-padding: 0 0 6 0; -fx-border-color: #bfa1db; -fx-border-width: 1px; -fx-cursor: hand;";
-                blackKey.setStyle(idleStyle);
+                registerKey(finalNoteName, finalMidiNote, blackKey, idleStyle, activeStyle);
 
                 double xPos = (whiteIndexInKeyboard + 1) * (WHITE_KEY_W + 1.0) - (BLACK_KEY_W / 2.0) - 0.5;
                 blackKey.setLayoutX(xPos);
                 blackKey.setLayoutY(0);
-
-                blackKey.setOnMousePressed(ev -> {
-                    blackKey.setStyle(activeStyle);
-                    triggerPianoNote(finalNoteName, finalMidiNote, true);
-                });
-                blackKey.setOnMouseReleased(ev -> {
-                    blackKey.setStyle(idleStyle);
-                    triggerPianoNote(finalNoteName, finalMidiNote, false);
-                });
 
                 blackOverlay.getChildren().add(blackKey);
             }
@@ -295,23 +304,110 @@ public class PianoController {
         container.getChildren().add(keyboardWrapper);
     }
 
-    private void triggerPianoNote(String noteName, int midiNote, boolean noteOn) {
-        if (pianoChannel != null) {
-            int sustain = (sustainPedalToggle != null && sustainPedalToggle.isSelected()) ? 127 : 0;
-            pianoChannel.controlChange(64, sustain);
+    private void registerKey(String noteName, int midiNote, Button key, String idleStyle, String activeStyle) {
+        key.getProperties().put("idleStyle", idleStyle);
+        key.getProperties().put("activeStyle", activeStyle);
+        key.getProperties().put("noteName", noteName);
+        keyButtons.put(midiNote, key);
+        refreshKey(midiNote);
 
+        key.setOnMousePressed(ev -> pressNote("mouse:" + midiNote, midiNote));
+        key.setOnMouseReleased(ev -> releaseNote("mouse:" + midiNote));
+    }
+
+    /** Redraws one key: pressed if any source holds it; marked if the laptop keys can reach it. */
+    private void refreshKey(int midiNote) {
+        Button key = keyButtons.get(midiNote);
+        if (key == null) return;
+
+        boolean pressed = heldNotes.containsValue(midiNote);
+        String style = (String) key.getProperties().get(pressed ? "activeStyle" : "idleStyle");
+        if (midiNote >= pcBaseMidi && midiNote <= pcBaseMidi + LaptopKeyboard.SPAN) {
+            style += " -fx-border-color: #2b2633 #2b2633 #8e5fbf #2b2633; -fx-border-width: 1 1 7 1;";
+        }
+        key.setStyle(style);
+    }
+
+    private void pressLaptopKey(String sourceId, int offset) {
+        int midiNote = pcBaseMidi + offset;
+        if (midiNote <= HIGHEST_NOTE) pressNote(sourceId, midiNote);
+    }
+
+    private void pressNote(String sourceId, int midiNote) {
+        if (heldNotes.containsKey(sourceId)) return;
+
+        boolean alreadySounding = heldNotes.containsValue(midiNote);
+        heldNotes.put(sourceId, midiNote);
+
+        if (!alreadySounding && pianoChannel != null) {
             int velocity = velocitySlider != null ? (int) velocitySlider.getValue() : 95;
-
-            if (noteOn) {
-                pianoChannel.noteOn(midiNote, velocity);
-            } else if (sustain == 0) {
-                pianoChannel.noteOff(midiNote);
-            }
+            applySustain();
+            pianoChannel.noteOn(midiNote, velocity);
         }
+        refreshKey(midiNote);
+        updateActiveNoteLabel();
+    }
 
-        if (activeNoteLabel != null) {
-            activeNoteLabel.setText(noteOn ? String.format("[ PIANO : %s ]", noteName) : "[ READY ]");
+    private void releaseNote(String sourceId) {
+        Integer midiNote = heldNotes.remove(sourceId);
+        if (midiNote == null) return;
+
+        // With sustain on, the synth keeps the note ringing until the pedal is released
+        if (!heldNotes.containsValue(midiNote) && pianoChannel != null) {
+            pianoChannel.noteOff(midiNote);
         }
+        refreshKey(midiNote);
+        updateActiveNoteLabel();
+    }
+
+    private void releaseAll() {
+        for (String sourceId : new java.util.ArrayList<>(heldNotes.keySet())) {
+            releaseNote(sourceId);
+        }
+    }
+
+    private void applySustain() {
+        if (pianoChannel != null) {
+            boolean on = sustainPedalToggle != null && sustainPedalToggle.isSelected();
+            pianoChannel.controlChange(64, on ? 127 : 0);
+        }
+    }
+
+    private void updateActiveNoteLabel() {
+        if (activeNoteLabel == null) return;
+        if (heldNotes.isEmpty()) {
+            activeNoteLabel.setText("[ READY ]");
+            return;
+        }
+        StringBuilder names = new StringBuilder();
+        heldNotes.values().stream().distinct().sorted().forEach(n -> {
+            Button key = keyButtons.get(n);
+            if (key != null) names.append(" ").append(key.getProperties().get("noteName"));
+        });
+        activeNoteLabel.setText("[ PIANO :" + names + " ]");
+    }
+
+    private void shiftPcOctave(int deltaOctaves) {
+        int nextBase = pcBaseMidi + (deltaOctaves * 12);
+        if (nextBase < LOWEST_NOTE || nextBase > MAX_PC_BASE) return;
+
+        releaseAll();
+        pcBaseMidi = nextBase;
+        updatePcRange();
+    }
+
+    private void updatePcRange() {
+        keyButtons.keySet().forEach(this::refreshKey);
+        if (pcRangeLabel == null) return;
+
+        int top = Math.min(HIGHEST_NOTE, pcBaseMidi + LaptopKeyboard.SPAN);
+        String[] names = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+        pcRangeLabel.setText("C" + (pcBaseMidi / 12 - 1) + " - " + names[top % 12] + (top / 12 - 1));
+    }
+
+    private void hidePopup() {
+        if (currentOpenPopup != null) currentOpenPopup.hide();
+        currentOpenPopup = null;
     }
 
     private void setupPedalStyling(ToggleButton toggle) {
@@ -342,6 +438,7 @@ public class PianoController {
     }
 
     private void closeMidi() {
+        releaseAll();
         if (midiSynth != null && midiSynth.isOpen()) {
             midiSynth.close();
         }

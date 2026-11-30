@@ -18,7 +18,7 @@
     <!-- Top-Left Profile & Username Box -->
     <HBox fx:id="profileButton" alignment="CENTER_LEFT" spacing="20.0" prefWidth="520.0" style="-fx-background-color: #4b4459; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-padding: 10px 20px; -fx-cursor: hand; -fx-effect: dropshadow(three-pass-box, #1a1523, 0, 0, -5, 5);" AnchorPane.leftAnchor="60.0" AnchorPane.topAnchor="60.0">
         <Circle radius="26.0" stroke="#2b2633" strokeWidth="3.0" style="-fx-fill: #3b3542;" />
-        <Label text="John Doe" style="-fx-text-fill: #bfa1db; -fx-font-size: 32px; -fx-font-family: 'Super Mario World Text Box'; -fx-effect: dropshadow(three-pass-box, #1a1523, 0, 0, -4, 4);" />
+        <Label fx:id="usernameLabel" text="John Doe" style="-fx-text-fill: #bfa1db; -fx-font-size: 32px; -fx-font-family: 'Super Mario World Text Box'; -fx-effect: dropshadow(three-pass-box, #1a1523, 0, 0, -4, 4);" />
     </HBox>
 
     <!-- Large Tab Navigation Bar (Well spaced out below the profile box) -->

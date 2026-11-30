@@ -13,6 +13,10 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Popup;
 
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 import javax.sound.midi.MidiChannel;
 import javax.sound.midi.MidiSystem;
 import javax.sound.midi.Synthesizer;
@@ -20,12 +24,15 @@ import javax.sound.midi.Synthesizer;
 public class SynthLeadController {
 
     @FXML private Label activeNoteLabel;
+    @FXML private Label rangeLabel;
     @FXML private StackPane leadKeyboardContainer;
     @FXML private AnchorPane loadingOverlay;
 
     @FXML private Button synthMenuBtn;
-    @FXML private Button quizMenuBtn;
-    @FXML private Button dashboardMenuBtn;
+    @FXML private Button quizBtn;
+    @FXML private Button dashboardBtn;
+    @FXML private Button octDownBtn;
+    @FXML private Button octUpBtn;
 
     @FXML private ToggleButton sawWaveToggle;
     @FXML private ToggleButton squareWaveToggle;
@@ -38,10 +45,17 @@ public class SynthLeadController {
 
     private Synthesizer midiSynth;
     private MidiChannel leadChannel;
-    private int currentPlayingMidiNote = -1;
+    private int baseMidiNote = 48; // C3
+    private static final int MIN_BASE_MIDI = 24; // C1 (C0 is below the lowest supported note)
+    private static final int MAX_BASE_MIDI = 72; // C5 (up to C8 top key)
+    private static final int MIN_NOTE = 21;
+    private static final int MAX_NOTE = 108;
+
+    private final Map<Integer, Button> keyButtons = new HashMap<>();
+    // source (laptop key or mouse) -> MIDI note
+    private final Map<String, Integer> heldNotes = new LinkedHashMap<>();
+
     private Popup synthPopup;
-    private Popup quizPopup;
-    private Popup dashboardPopup;
     private Popup currentOpenPopup = null;
 
     private static final String[] WHITE_NOTES = {"C", "D", "E", "F", "G", "A", "B"};
@@ -61,7 +75,10 @@ public class SynthLeadController {
             @Override
             protected Void call() throws Exception {
                 initMidi();
-                Platform.runLater(() -> buildLeadKeyboard(leadKeyboardContainer, 48)); // C3 base
+                Platform.runLater(() -> {
+                    buildLeadKeyboard(leadKeyboardContainer, baseMidiNote);
+                    updateRangeLabel();
+                });
                 return null;
             }
         };
@@ -75,16 +92,30 @@ public class SynthLeadController {
 
         new Thread(initTask).start();
 
-        setupCustomDropdownPopups();
+        setupSynthDropdown();
+        setupDirectNavButtons();
+        setupToggleGroup(sawWaveToggle, squareWaveToggle, sineWaveToggle);
+        setupToggleStyling(sawWaveToggle);
+        setupToggleStyling(squareWaveToggle);
+        setupToggleStyling(sineWaveToggle);
+
+        if (activeNoteLabel != null) {
+            LaptopKeyboard.bind(activeNoteLabel, new LaptopKeyboard.Listener() {
+                @Override public void keyDown(String sourceId, int offset) { pressLaptopKey(sourceId, offset); }
+                @Override public void keyUp(String sourceId) { releaseNote(sourceId); }
+                @Override public void allUp() { releaseAll(); }
+            }, () -> { hideOpenPopup(); closeMidi(); });
+        }
+
+        if (octDownBtn != null) octDownBtn.setOnAction(e -> shiftOctave(-1));
+        if (octUpBtn != null) octUpBtn.setOnAction(e -> shiftOctave(1));
 
         if (backButton != null) {
             backButton.setOnMouseClicked(e -> {
-                closeMidi();
                 ScreenManager.switchTo("main_menu.fxml", "SoundLab - Main Menu");
             });
         }
 
-        // Highlight active tab
         if (synthMenuBtn != null) {
             synthMenuBtn.setStyle(
                 "-fx-background-color: #bfa1db; " +
@@ -99,38 +130,64 @@ public class SynthLeadController {
         }
     }
 
-    private void setupCustomDropdownPopups() {
+    private void shiftOctave(int deltaOctaves) {
+        int nextBase = baseMidiNote + (deltaOctaves * 12);
+        if (nextBase < MIN_BASE_MIDI || nextBase > MAX_BASE_MIDI) return;
+
+        releaseAll();
+
+        baseMidiNote = nextBase;
+        buildLeadKeyboard(leadKeyboardContainer, baseMidiNote);
+        updateRangeLabel();
+    }
+
+    private void updateRangeLabel() {
+        if (rangeLabel == null) return;
+        int startMidi = Math.max(MIN_NOTE, baseMidiNote);
+        int endMidi = Math.min(MAX_NOTE, baseMidiNote + (3 * 12));
+        String startName = WHITE_NOTES[0] + ((startMidi / 12) - 1);
+        String endName = WHITE_NOTES[0] + ((endMidi / 12) - 1);
+        int laptopTop = baseMidiNote + LaptopKeyboard.SPAN;
+        String laptopTopName = "E" + ((laptopTop / 12) - 1);
+        rangeLabel.setText("POLYPHONIC LEAD KEYBOARD (" + startName + " - " + endName + " : 37 KEYS)"
+            + "   |   LAPTOP KEYS: " + startName + " - " + laptopTopName);
+    }
+
+    private void setupDirectNavButtons() {
+        if (dashboardBtn != null) {
+            dashboardBtn.setOnAction(e -> {
+                hideOpenPopup();
+                ScreenManager.switchTo("dashboard.fxml", "SoundLab - Learning Dashboard");
+            });
+        }
+
+        if (quizBtn != null) {
+            quizBtn.setOnAction(e -> {
+                hideOpenPopup();
+                MainMenuController.openOnExercises();
+                ScreenManager.switchTo("main_menu.fxml", "SoundLab - Exercises");
+            });
+        }
+    }
+
+    private void setupSynthDropdown() {
         synthPopup = createCustomPopup(
             new String[]{"Acoustic Grand Piano", "Organ", "Synth Lead"},
             new Runnable[]{
-                () -> { closeMidi(); ScreenManager.switchTo("piano.fxml", "SoundLab - Acoustic Grand Piano"); },
-                () -> { closeMidi(); ScreenManager.switchTo("organ.fxml", "SoundLab - 3-Manual Organ"); },
-                () -> {} // Already on Synth Lead
+                () -> { ScreenManager.switchTo("piano.fxml", "SoundLab - Acoustic Grand Piano"); },
+                () -> { ScreenManager.switchTo("organ.fxml", "SoundLab - 3-Manual Organ"); },
+                () -> {}
             }
         );
-
-        quizPopup = createCustomPopup(
-            new String[]{"Pitch Identification Quiz", "Interval Training Mode"},
-            new Runnable[]{
-                () -> { closeMidi(); ScreenManager.switchTo("quiz.fxml", "SoundLab - Ear Training Quiz"); },
-                () -> { closeMidi(); ScreenManager.switchTo("quiz.fxml", "SoundLab - Ear Training Quiz"); }
-            }
-        );
-
-        dashboardPopup = createCustomPopup(
-            new String[]{"Learning Dashboard"},
-            new Runnable[]{
-                () -> { closeMidi(); ScreenManager.switchTo("dashboard.fxml", "SoundLab - Learning Dashboard"); }
-            }
-        );
-
         synthPopup.setAutoHide(false);
-        quizPopup.setAutoHide(false);
-        dashboardPopup.setAutoHide(false);
-
         if (synthMenuBtn != null) synthMenuBtn.setOnAction(e -> togglePopup(synthPopup, synthMenuBtn));
-        if (quizMenuBtn != null) quizMenuBtn.setOnAction(e -> togglePopup(quizPopup, quizMenuBtn));
-        if (dashboardMenuBtn != null) dashboardMenuBtn.setOnAction(e -> togglePopup(dashboardPopup, dashboardMenuBtn));
+    }
+
+    private void hideOpenPopup() {
+        if (currentOpenPopup != null && currentOpenPopup.isShowing()) {
+            currentOpenPopup.hide();
+        }
+        currentOpenPopup = null;
     }
 
     private Popup createCustomPopup(String[] options, Runnable[] actions) {
@@ -152,7 +209,7 @@ public class SynthLeadController {
             Label optLabel = new Label(text);
             optLabel.setMaxWidth(Double.MAX_VALUE);
 
-            String idleStyle = 
+            String idleStyle =
                 "-fx-background-color: #3b3542; " +
                 "-fx-text-fill: #bfa1db; " +
                 "-fx-font-family: 'Super Mario World Text Box'; " +
@@ -160,7 +217,7 @@ public class SynthLeadController {
                 "-fx-padding: 8px 12px; " +
                 "-fx-cursor: hand;";
 
-            String hoverStyle = 
+            String hoverStyle =
                 "-fx-background-color: #bfa1db; " +
                 "-fx-text-fill: #1a1523; " +
                 "-fx-font-family: 'Super Mario World Text Box'; " +
@@ -174,6 +231,7 @@ public class SynthLeadController {
 
             optLabel.setOnMouseClicked(ev -> {
                 popup.hide();
+                currentOpenPopup = null;
                 action.run();
             });
 
@@ -192,13 +250,19 @@ public class SynthLeadController {
         if (currentOpenPopup == popup) {
             currentOpenPopup = null;
         } else {
-            popup.show(owner, owner.localToScreen(0, owner.getHeight()).getX(), owner.localToScreen(0, owner.getHeight()).getY() + 3);
+            popup.show(
+                owner,
+                owner.localToScreen(0, owner.getHeight()).getX(),
+                owner.localToScreen(0, owner.getHeight()).getY() + 3
+            );
             currentOpenPopup = popup;
         }
     }
 
-    private void buildLeadKeyboard(StackPane container, int baseMidiNote) {
+    private void buildLeadKeyboard(StackPane container, int startMidi) {
         if (container == null) return;
+
+        keyButtons.clear();
 
         HBox whiteRow = new HBox(2.0);
         whiteRow.setAlignment(Pos.CENTER);
@@ -212,17 +276,19 @@ public class SynthLeadController {
         for (int i = 0; i <= totalWhiteKeys; i++) {
             int oct = i / 7;
             int w = i % 7;
-            int octaveStartMidi = baseMidiNote + (oct * 12);
+            int octaveStartMidi = startMidi + (oct * 12);
             int octaveNum = (octaveStartMidi / 12) - 1;
 
             String noteName = WHITE_NOTES[w] + octaveNum;
             int midiNote = octaveStartMidi + WHITE_OFFSETS[w];
 
             if (i == 21) {
-                octaveNum = 6;
-                noteName = "C6";
-                midiNote = baseMidiNote + (3 * 12);
+                octaveNum = ((startMidi + (3 * 12)) / 12) - 1;
+                noteName = "C" + octaveNum;
+                midiNote = startMidi + (3 * 12);
             }
+
+            if (midiNote < MIN_NOTE || midiNote > MAX_NOTE) continue;
 
             final String finalNoteName = noteName;
             final int finalMidiNote = midiNote;
@@ -234,28 +300,21 @@ public class SynthLeadController {
             whiteKey.setMaxSize(WHITE_KEY_W, WHITE_KEY_H);
             String idleStyle = "-fx-background-color: #e6dff0; -fx-text-fill: #3b3542; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 13px; -fx-padding: 0 0 14 0; -fx-border-color: #2b2633; -fx-border-width: 2px; -fx-cursor: hand;";
             String activeStyle = "-fx-background-color: #bfa1db; -fx-text-fill: #1a1523; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 13px; -fx-padding: 0 0 14 0; -fx-border-color: #2b2633; -fx-border-width: 2px; -fx-cursor: hand;";
-            whiteKey.setStyle(idleStyle);
-
-            whiteKey.setOnMousePressed(ev -> {
-                whiteKey.setStyle(activeStyle);
-                triggerMonoNote(finalNoteName, finalMidiNote, true);
-            });
-            whiteKey.setOnMouseReleased(ev -> {
-                whiteKey.setStyle(idleStyle);
-                triggerMonoNote(finalNoteName, finalMidiNote, false);
-            });
+            registerKey(finalNoteName, finalMidiNote, whiteKey, idleStyle, activeStyle);
 
             whiteRow.getChildren().add(whiteKey);
         }
 
         for (int oct = 0; oct < octaves; oct++) {
-            int octaveStartMidi = baseMidiNote + (oct * 12);
+            int octaveStartMidi = startMidi + (oct * 12);
             int octaveNum = (octaveStartMidi / 12) - 1;
 
             for (int b = 0; b < 5; b++) {
                 int whiteIndexInKeyboard = (oct * 7) + BLACK_WHITE_INDEX[b];
                 String noteName = BLACK_NOTES[b] + octaveNum;
                 int midiNote = octaveStartMidi + BLACK_OFFSETS[b];
+
+                if (midiNote < MIN_NOTE || midiNote > MAX_NOTE) continue;
 
                 final String finalNoteName = noteName;
                 final int finalMidiNote = midiNote;
@@ -267,20 +326,11 @@ public class SynthLeadController {
                 blackKey.setMaxSize(BLACK_KEY_W, BLACK_KEY_H);
                 String idleStyle = "-fx-background-color: #2b2633; -fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 11px; -fx-padding: 0 0 10 0; -fx-border-color: #1a1523; -fx-border-width: 2px; -fx-cursor: hand;";
                 String activeStyle = "-fx-background-color: #4b4459; -fx-text-fill: white; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 11px; -fx-padding: 0 0 10 0; -fx-border-color: #bfa1db; -fx-border-width: 2px; -fx-cursor: hand;";
-                blackKey.setStyle(idleStyle);
+                registerKey(finalNoteName, finalMidiNote, blackKey, idleStyle, activeStyle);
 
                 double xPos = (whiteIndexInKeyboard + 1) * (WHITE_KEY_W + 2.0) - (BLACK_KEY_W / 2.0);
                 blackKey.setLayoutX(xPos);
                 blackKey.setLayoutY(0);
-
-                blackKey.setOnMousePressed(ev -> {
-                    blackKey.setStyle(activeStyle);
-                    triggerMonoNote(finalNoteName, finalMidiNote, true);
-                });
-                blackKey.setOnMouseReleased(ev -> {
-                    blackKey.setStyle(idleStyle);
-                    triggerMonoNote(finalNoteName, finalMidiNote, false);
-                });
 
                 blackOverlay.getChildren().add(blackKey);
             }
@@ -298,28 +348,73 @@ public class SynthLeadController {
         container.getChildren().add(keyboardWrapper);
     }
 
-    private void triggerMonoNote(String noteName, int midiNote, boolean noteOn) {
-        if (leadChannel != null) {
-            int cutoff = cutoffSlider != null ? (int) cutoffSlider.getValue() : 100;
-            leadChannel.controlChange(74, cutoff);
+    private void registerKey(String noteName, int midiNote, Button key, String idleStyle, String activeStyle) {
+        key.getProperties().put("idleStyle", idleStyle);
+        key.getProperties().put("activeStyle", activeStyle);
+        key.getProperties().put("noteName", noteName);
+        key.setStyle(idleStyle);
+        keyButtons.put(midiNote, key);
 
-            if (noteOn) {
-                if (currentPlayingMidiNote != -1 && currentPlayingMidiNote != midiNote) {
-                    leadChannel.noteOff(currentPlayingMidiNote);
-                }
+        key.setOnMousePressed(ev -> pressNote("mouse:" + midiNote, midiNote));
+        key.setOnMouseReleased(ev -> releaseNote("mouse:" + midiNote));
+    }
+
+    private void pressLaptopKey(String sourceId, int offset) {
+        pressNote(sourceId, baseMidiNote + offset);
+    }
+
+    private void pressNote(String sourceId, int midiNote) {
+        if (heldNotes.containsKey(sourceId) || !keyButtons.containsKey(midiNote)) return;
+
+        boolean alreadySounding = heldNotes.containsValue(midiNote);
+        heldNotes.put(sourceId, midiNote);
+
+        if (!alreadySounding) {
+            if (leadChannel != null) {
+                int cutoff = cutoffSlider != null ? (int) cutoffSlider.getValue() : 100;
+                leadChannel.controlChange(74, cutoff);
                 leadChannel.noteOn(midiNote, 110);
-                currentPlayingMidiNote = midiNote;
-            } else {
-                if (currentPlayingMidiNote == midiNote) {
-                    leadChannel.noteOff(midiNote);
-                    currentPlayingMidiNote = -1;
-                }
             }
+            setKeyVisual(midiNote, true);
         }
+        updateActiveNoteLabel();
+    }
 
-        if (activeNoteLabel != null) {
-            activeNoteLabel.setText(noteOn ? String.format("[ LEAD : %s ]", noteName) : "[ READY ]");
+    private void releaseNote(String sourceId) {
+        Integer midiNote = heldNotes.remove(sourceId);
+        if (midiNote == null) return;
+
+        // The same note can be held by two laptop keys, or a key and the mouse
+        if (!heldNotes.containsValue(midiNote)) {
+            if (leadChannel != null) leadChannel.noteOff(midiNote);
+            setKeyVisual(midiNote, false);
         }
+        updateActiveNoteLabel();
+    }
+
+    private void releaseAll() {
+        for (String sourceId : new java.util.ArrayList<>(heldNotes.keySet())) {
+            releaseNote(sourceId);
+        }
+    }
+
+    private void updateActiveNoteLabel() {
+        if (activeNoteLabel == null) return;
+        if (heldNotes.isEmpty()) {
+            activeNoteLabel.setText("[ READY ]");
+            return;
+        }
+        StringBuilder names = new StringBuilder();
+        heldNotes.values().stream().distinct().sorted().forEach(n -> {
+            Button key = keyButtons.get(n);
+            if (key != null) names.append(" ").append(key.getProperties().get("noteName"));
+        });
+        activeNoteLabel.setText("[ LEAD :" + names + " ]");
+    }
+
+    private void setKeyVisual(int midiNote, boolean pressed) {
+        Button key = keyButtons.get(midiNote);
+        if (key != null) key.setStyle((String) key.getProperties().get(pressed ? "activeStyle" : "idleStyle"));
     }
 
     private void setupToggleGroup(ToggleButton... toggles) {
@@ -366,6 +461,7 @@ public class SynthLeadController {
     }
 
     private void closeMidi() {
+        releaseAll();
         if (midiSynth != null && midiSynth.isOpen()) {
             midiSynth.close();
         }

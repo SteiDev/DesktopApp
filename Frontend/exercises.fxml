@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.Circle?>
+
+<AnchorPane prefHeight="1080.0" prefWidth="1920.0" style="-fx-background-color: #3b3542;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="ExercisesController">
+
+    <!-- Top-Right Decorative Ring -->
+    <Circle centerX="1750.0" centerY="150.0" radius="320.0" stroke="#bfa1db" strokeWidth="4.0" style="-fx-fill: transparent;" opacity="0.35" />
+
+    <!-- Top Navigation Section -->
+    <VBox spacing="12.0" AnchorPane.leftAnchor="80.0" AnchorPane.topAnchor="30.0">
+        <Label text="EXERCISES" style="-fx-text-fill: #bfa1db; -fx-font-size: 36px; -fx-font-family: 'Super Mario World Text Box'; -fx-effect: dropshadow(three-pass-box, #1a1523, 0, 0, -4, 4);" />
+
+        <HBox alignment="CENTER_LEFT" spacing="20.0">
+            <Button fx:id="synthMenuBtn" text="SYNTHESIZER v" prefHeight="45.0" style="-fx-background-color: #4b4459; -fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 16px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;" />
+            <Button fx:id="exercisesBtn" text="EXERCISES" prefHeight="45.0" style="-fx-background-color: #bfa1db; -fx-text-fill: #2b2633; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 16px; -fx-font-weight: bold; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;" />
+            <Button fx:id="dashboardBtn" text="DASHBOARD" prefHeight="45.0" style="-fx-background-color: #4b4459; -fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 16px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;" />
+        </HBox>
+    </VBox>
+
+    <!-- Main Exercise Console Box -->
+    <VBox spacing="25.0" style="-fx-background-color: #928ba7; -fx-padding: 30px; -fx-border-color: #2b2633; -fx-border-width: 5px; -fx-effect: dropshadow(three-pass-box, #1a1523, 0, 0, -8, 8);" AnchorPane.leftAnchor="80.0" AnchorPane.rightAnchor="80.0" AnchorPane.topAnchor="155.0">
+
+        <!-- Exercise Type and Score Rail -->
+        <HBox alignment="CENTER_LEFT" spacing="20.0" style="-fx-background-color: #3b3542; -fx-padding: 16px 25px; -fx-border-color: #2b2633; -fx-border-width: 3px;">
+            <Label text="EXERCISE:" style="-fx-text-fill: #bfa1db; -fx-font-size: 18px; -fx-font-family: 'Super Mario World Text Box';" />
+            <ToggleButton fx:id="noteModeToggle" text="NOTES" selected="true" style="-fx-background-color: #4b4459; -fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 15px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;" />
+            <ToggleButton fx:id="intervalModeToggle" text="INTERVALS" style="-fx-background-color: #4b4459; -fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 15px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;" />
+            <ToggleButton fx:id="chordModeToggle" text="CHORDS" style="-fx-background-color: #4b4459; -fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 15px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Label fx:id="scoreLabel" text="SCORE: 0 / 0   ACCURACY: --" style="-fx-text-fill: white; -fx-font-size: 20px; -fx-font-family: 'Super Mario World Text Box';" />
+        </HBox>
+
+        <!-- Question Panel -->
+        <VBox alignment="CENTER" spacing="22.0" style="-fx-background-color: #3b3542; -fx-padding: 35px; -fx-border-color: #2b2633; -fx-border-width: 3px;">
+            <Label fx:id="questionLabel" text="QUESTION 1 / 10" style="-fx-text-fill: #928ba7; -fx-font-size: 20px; -fx-font-family: 'Super Mario World Text Box';" />
+            <Label fx:id="promptLabel" text="WHICH NOTE DO YOU HEAR?" style="-fx-text-fill: #bfa1db; -fx-font-size: 32px; -fx-font-family: 'Super Mario World Text Box';" />
+            <Button fx:id="playBtn" text="PLAY SOUND" prefHeight="60.0" prefWidth="320.0" style="-fx-background-color: #bfa1db; -fx-text-fill: #2b2633; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 22px; -fx-font-weight: bold; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;" />
+
+            <GridPane hgap="20.0" vgap="20.0">
+                <columnConstraints>
+                    <ColumnConstraints percentWidth="50.0" />
+                    <ColumnConstraints percentWidth="50.0" />
+                </columnConstraints>
+                <Button fx:id="answer1Btn" GridPane.columnIndex="0" GridPane.rowIndex="0" maxWidth="Infinity" prefHeight="90.0" style="-fx-background-color: #4b4459; -fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 24px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;" />
+                <Button fx:id="answer2Btn" GridPane.columnIndex="1" GridPane.rowIndex="0" maxWidth="Infinity" prefHeight="90.0" style="-fx-background-color: #4b4459; -fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 24px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;" />
+                <Button fx:id="answer3Btn" GridPane.columnIndex="0" GridPane.rowIndex="1" maxWidth="Infinity" prefHeight="90.0" style="-fx-background-color: #4b4459; -fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 24px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;" />
+                <Button fx:id="answer4Btn" GridPane.columnIndex="1" GridPane.rowIndex="1" maxWidth="Infinity" prefHeight="90.0" style="-fx-background-color: #4b4459; -fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 24px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;" />
+            </GridPane>
+        </VBox>
+
+        <!-- Feedback and Next Rail -->
+        <HBox alignment="CENTER_LEFT" spacing="20.0" style="-fx-background-color: #3b3542; -fx-padding: 16px 25px; -fx-border-color: #2b2633; -fx-border-width: 3px;">
+            <Label fx:id="feedbackLabel" text="" style="-fx-text-fill: white; -fx-font-size: 24px; -fx-font-family: 'Super Mario World Text Box';" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Button fx:id="nextBtn" text="NEXT" prefHeight="50.0" prefWidth="220.0" style="-fx-background-color: #4b4459; -fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 20px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;" />
+        </HBox>
+
+    </VBox>
+
+    <!-- Bottom-Left Back Button -->
+    <HBox fx:id="backButton" alignment="CENTER_LEFT" spacing="8.0" style="-fx-cursor: hand;" AnchorPane.bottomAnchor="35.0" AnchorPane.leftAnchor="80.0">
+        <Label text="&lt;-" style="-fx-text-fill: #bfa1db; -fx-font-size: 28px; -fx-font-family: 'Hack', monospace; -fx-effect: dropshadow(three-pass-box, #1a1523, 0, 0, -3, 3);" />
+        <Label text="Back to Main Menu" style="-fx-text-fill: #bfa1db; -fx-font-size: 28px; -fx-font-family: 'Super Mario World Text Box'; -fx-effect: dropshadow(three-pass-box, #1a1523, 0, 0, -3, 3);" />
+    </HBox>
+
+</AnchorPane>
