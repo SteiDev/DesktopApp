@@ -1,3 +1,3 @@
 # TODO
-- Email verification using Jakarta Mail
-- More comments on SQLiteUserDatabase
+- Reorganize the project
+- Integrate the backend and database with the UI
