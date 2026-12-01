@@ -12,16 +12,19 @@ public class LoginController {
     @FXML
     public void initialize() {
         if (loginButton != null) {
-            loginButton.setOnMouseClicked(event -> {
-                ScreenManager.switchTo(ResourcePaths.FXML_MAIN_MENU, "SoundLab - Main Menu");
-            });
+            loginButton.setOnMouseClicked(
+                    event -> {
+                        ScreenManager.switchTo(
+                                ResourcePaths.FXML_MAIN_MENU, "SoundLab - Main Menu");
+                    });
         }
 
         if (shutdownButton != null) {
-            shutdownButton.setOnMouseClicked(event -> {
-                Platform.exit();
-                System.exit(0);
-            });
+            shutdownButton.setOnMouseClicked(
+                    event -> {
+                        Platform.exit();
+                        System.exit(0);
+                    });
         }
     }
 }

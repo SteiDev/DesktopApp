@@ -4,14 +4,14 @@ import io.github.cdimascio.dotenv.Dotenv;
 import java.util.Optional;
 import java.util.Scanner;
 import javafx.application.Application;
-import javafx.scene.Scene;
-import javafx.scene.control.Label;
-import javafx.scene.layout.StackPane;
+import javafx.scene.text.Font;
 import javafx.stage.Stage;
 import org.ssd.project.accounts.*;
 import org.ssd.project.email.IEmailService;
 import org.ssd.project.email.JakartaMailEmailService;
 import org.ssd.project.email.SmtpConfig;
+import org.ssd.project.logic.ResourcePaths;
+import org.ssd.project.logic.ScreenManager;
 
 public class Main extends Application {
     @Override
@@ -25,24 +25,19 @@ public class Main extends Application {
         AuthService authService = new AuthService(userRepo, emailService);
         // IStatsRepository statsRepo = new SQLiteStatsRepository(db);
 
-        /* Console demo of the verification flow. It runs off the FX thread because
-        reading stdin blocks, and the window must not freeze while waiting for the code. */
-        Thread demo = new Thread(() -> runVerificationDemo(authService), "verification-demo");
-        demo.setDaemon(true);
-        demo.start();
+        // Correct font loading via InputStream
+        try {
+            Font.loadFont(getClass().getResourceAsStream(ResourcePaths.FONT), 20);
+        } catch (Exception e) {
+            try {
+                Font.loadFont(getClass().getResourceAsStream(ResourcePaths.FONT), 20);
+            } catch (Exception ex) {
+                // Fallback if font file path needs adjustment
+            }
+        }
 
-        String javaVersion = System.getProperty("java.version");
-        String javafxVersion = System.getProperty("javafx.version");
-        Label l =
-                new Label(
-                        "Hello, JavaFX "
-                                + javafxVersion
-                                + ", running on Java "
-                                + javaVersion
-                                + ".");
-        Scene scene = new Scene(new StackPane(l), 640, 480);
-        stage.setScene(scene);
-        stage.show();
+        ScreenManager.initialize(stage);
+        ScreenManager.switchTo(ResourcePaths.FXML_LOGIN, "SoundLab - Login");
     }
 
     private static void runVerificationDemo(AuthService authService) {

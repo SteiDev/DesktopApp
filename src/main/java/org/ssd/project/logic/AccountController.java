@@ -28,62 +28,70 @@ public class AccountController {
 
         if (usernameLabel != null) usernameLabel.setText("Username: " + personalUsername);
         if (emailLabel != null) emailLabel.setText("Email: " + personalEmail);
-        
+
         if (passwordLabel != null) {
             passwordLabel.setText("Password: " + "*".repeat(rawPassword.length()));
         }
 
         // Change Username action placeholder
         if (changeUsernameButton != null) {
-            changeUsernameButton.setOnAction(event -> {
-                System.out.println("Change username clicked");
-                // TODO: Add prompt dialog to update username
-            });
+            changeUsernameButton.setOnAction(
+                    event -> {
+                        System.out.println("Change username clicked");
+                        // TODO: Add prompt dialog to update username
+                    });
         }
 
         // Change Password action placeholder
         if (changePasswordButton != null) {
-            changePasswordButton.setOnAction(event -> {
-                System.out.println("Change password clicked");
-                // TODO: Add prompt dialog to update password
-            });
+            changePasswordButton.setOnAction(
+                    event -> {
+                        System.out.println("Change password clicked");
+                        // TODO: Add prompt dialog to update password
+                    });
         }
 
         // Wire up back button to main menu
         if (backButton != null) {
-            backButton.setOnMouseClicked(event -> {
-                ScreenManager.switchTo(ResourcePaths.FXML_MAIN_MENU, "SoundLab - Main Menu");
-            });
+            backButton.setOnMouseClicked(
+                    event -> {
+                        ScreenManager.switchTo(
+                                ResourcePaths.FXML_MAIN_MENU, "SoundLab - Main Menu");
+                    });
         }
 
         // Wire up logout button to login screen
         if (logoutButton != null) {
-            logoutButton.setOnAction(event -> {
-                ScreenManager.switchTo(ResourcePaths.FXML_LOGIN, "SoundLab - Login");
-            });
+            logoutButton.setOnAction(
+                    event -> {
+                        ScreenManager.switchTo(ResourcePaths.FXML_LOGIN, "SoundLab - Login");
+                    });
         }
 
         // Show custom retro delete confirmation modal
         if (deleteAccountButton != null && deleteModal != null) {
-            deleteAccountButton.setOnAction(event -> {
-                deleteModal.setVisible(true);
-                deleteModal.setManaged(true);
-            });
+            deleteAccountButton.setOnAction(
+                    event -> {
+                        deleteModal.setVisible(true);
+                        deleteModal.setManaged(true);
+                    });
         }
 
         // Hide modal on cancel
         if (cancelDeleteButton != null && deleteModal != null) {
-            cancelDeleteButton.setOnAction(event -> {
-                deleteModal.setVisible(false);
-                deleteModal.setManaged(false);
-            });
+            cancelDeleteButton.setOnAction(
+                    event -> {
+                        deleteModal.setVisible(false);
+                        deleteModal.setManaged(false);
+                    });
         }
 
         // Confirm deletion and return to login
         if (confirmDeleteButton != null) {
-            confirmDeleteButton.setOnAction(event -> {
-                ScreenManager.switchTo(ResourcePaths.FXML_LOGIN, "SoundLab - Login");
-            });
+            confirmDeleteButton.setOnAction(
+                    event -> {
+                        ScreenManager.switchTo(ResourcePaths.FXML_LOGIN, "SoundLab - Login");
+                    });
         }
     }
 }

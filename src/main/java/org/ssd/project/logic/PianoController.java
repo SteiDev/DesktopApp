@@ -1,5 +1,8 @@
 package org.ssd.project.logic;
 
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
@@ -14,12 +17,6 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Popup;
-import org.ssd.project.logic.LaptopKeyboard;
-
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.Map;
-
 import javax.sound.midi.MidiChannel;
 import javax.sound.midi.MidiSystem;
 import javax.sound.midi.Synthesizer;
@@ -41,9 +38,9 @@ public class PianoController {
     @FXML private Button pcOctUpBtn;
     @FXML private Label pcRangeLabel;
 
-    private static final int LOWEST_NOTE = 36;  // C2
+    private static final int LOWEST_NOTE = 36; // C2
     private static final int HIGHEST_NOTE = 96; // C7
-    private static final int MAX_PC_BASE = 72;  // C5
+    private static final int MAX_PC_BASE = 72; // C5
 
     private int pcBaseMidi = 48; // C3
     private final Map<Integer, Button> keyButtons = new HashMap<>();
@@ -67,24 +64,27 @@ public class PianoController {
 
     @FXML
     public void initialize() {
-        Task<Void> initTask = new Task<Void>() {
-            @Override
-            protected Void call() throws Exception {
-                initMidi();
-                Platform.runLater(() -> {
-                    buildPianoKeyboard(pianoKeyboardContainer, LOWEST_NOTE);
-                    updatePcRange();
-                });
-                return null;
-            }
-        };
+        Task<Void> initTask =
+                new Task<Void>() {
+                    @Override
+                    protected Void call() throws Exception {
+                        initMidi();
+                        Platform.runLater(
+                                () -> {
+                                    buildPianoKeyboard(pianoKeyboardContainer, LOWEST_NOTE);
+                                    updatePcRange();
+                                });
+                        return null;
+                    }
+                };
 
-        initTask.setOnSucceeded(e -> {
-            if (loadingOverlay != null) {
-                loadingOverlay.setVisible(false);
-                loadingOverlay.setManaged(false);
-            }
-        });
+        initTask.setOnSucceeded(
+                e -> {
+                    if (loadingOverlay != null) {
+                        loadingOverlay.setVisible(false);
+                        loadingOverlay.setManaged(false);
+                    }
+                });
 
         new Thread(initTask).start();
 
@@ -97,66 +97,95 @@ public class PianoController {
         if (pcOctUpBtn != null) pcOctUpBtn.setOnAction(e -> shiftPcOctave(1));
 
         if (activeNoteLabel != null) {
-            LaptopKeyboard.bind(activeNoteLabel, new LaptopKeyboard.Listener() {
-                @Override public void keyDown(String sourceId, int offset) { pressLaptopKey(sourceId, offset); }
-                @Override public void keyUp(String sourceId) { releaseNote(sourceId); }
-                @Override public void allUp() { releaseAll(); }
-            }, () -> { hidePopup(); closeMidi(); });
+            LaptopKeyboard.bind(
+                    activeNoteLabel,
+                    new LaptopKeyboard.Listener() {
+                        @Override
+                        public void keyDown(String sourceId, int offset) {
+                            pressLaptopKey(sourceId, offset);
+                        }
+
+                        @Override
+                        public void keyUp(String sourceId) {
+                            releaseNote(sourceId);
+                        }
+
+                        @Override
+                        public void allUp() {
+                            releaseAll();
+                        }
+                    },
+                    () -> {
+                        hidePopup();
+                        closeMidi();
+                    });
         }
 
         if (backButton != null) {
-            backButton.setOnMouseClicked(e -> {
-                ScreenManager.switchTo(ResourcePaths.FXML_MAIN_MENU, "SoundLab - Main Menu");
-            });
+            backButton.setOnMouseClicked(
+                    e -> {
+                        ScreenManager.switchTo(
+                                ResourcePaths.FXML_MAIN_MENU, "SoundLab - Main Menu");
+                    });
         }
 
         // Highlight the current active tab button
         if (synthMenuBtn != null) {
             synthMenuBtn.setStyle(
-                "-fx-background-color: #bfa1db; " +
-                "-fx-text-fill: #2b2633; " +
-                "-fx-font-family: 'Super Mario World Text Box'; " +
-                "-fx-font-size: 16px; " +
-                "-fx-font-weight: bold; " +
-                "-fx-border-color: #2b2633; " +
-                "-fx-border-width: 3px; " +
-                "-fx-cursor: hand;"
-            );
+                    "-fx-background-color: #bfa1db; "
+                            + "-fx-text-fill: #2b2633; "
+                            + "-fx-font-family: 'Super Mario World Text Box'; "
+                            + "-fx-font-size: 16px; "
+                            + "-fx-font-weight: bold; "
+                            + "-fx-border-color: #2b2633; "
+                            + "-fx-border-width: 3px; "
+                            + "-fx-cursor: hand;");
         }
     }
 
     private void setupCustomDropdownPopups() {
-        synthPopup = createCustomPopup(
-            new String[]{"Acoustic Grand Piano", "Organ", "Synth Lead"},
-            new Runnable[]{
-                () -> {},
-                () -> { ScreenManager.switchTo(ResourcePaths.FXML_ORGAN, "SoundLab - 3-Manual Organ"); },
-                () -> { ScreenManager.switchTo(ResourcePaths.FXML_SYNTH_LEAD, "SoundLab - Synth Lead"); }
-            }
-        );
+        synthPopup =
+                createCustomPopup(
+                        new String[] {"Acoustic Grand Piano", "Organ", "Synth Lead"},
+                        new Runnable[] {
+                            () -> {},
+                            () -> {
+                                ScreenManager.switchTo(
+                                        ResourcePaths.FXML_ORGAN, "SoundLab - 3-Manual Organ");
+                            },
+                            () -> {
+                                ScreenManager.switchTo(
+                                        ResourcePaths.FXML_SYNTH_LEAD, "SoundLab - Synth Lead");
+                            }
+                        });
 
         synthPopup.setAutoHide(false);
-        
-        if (synthMenuBtn != null) synthMenuBtn.setOnAction(e -> togglePopup(synthPopup, synthMenuBtn));
+
+        if (synthMenuBtn != null)
+            synthMenuBtn.setOnAction(e -> togglePopup(synthPopup, synthMenuBtn));
         if (dashboardBtn != null) {
-            dashboardBtn.setOnAction(e -> {
-                if (currentOpenPopup != null && currentOpenPopup.isShowing()) {
-                    currentOpenPopup.hide();
-                    currentOpenPopup = null;
-                }
-                ScreenManager.switchTo(ResourcePaths.FXML_DASHBOARD, "SoundLab - Learning Dashboard");
-            });
+            dashboardBtn.setOnAction(
+                    e -> {
+                        if (currentOpenPopup != null && currentOpenPopup.isShowing()) {
+                            currentOpenPopup.hide();
+                            currentOpenPopup = null;
+                        }
+                        ScreenManager.switchTo(
+                                ResourcePaths.FXML_DASHBOARD, "SoundLab - Learning Dashboard");
+                    });
         }
 
         if (exercisesBtn != null) {
-            exercisesBtn.setOnAction(e -> {
-                if (currentOpenPopup != null && currentOpenPopup.isShowing()) {
-                    currentOpenPopup.hide();
-                    currentOpenPopup = null;
-                }
-                MainMenuController.openOnExercises();
-                ScreenManager.switchTo(ResourcePaths.FXML_MAIN_MENU, "SoundLab - Exercises");
-            });
+            exercisesBtn.setOnAction(
+                    e -> {
+                        if (currentOpenPopup != null && currentOpenPopup.isShowing()) {
+                            currentOpenPopup.hide();
+                            currentOpenPopup = null;
+                        }
+                        MainMenuController.openOnExercises();
+                        ScreenManager.switchTo(
+                                ResourcePaths.FXML_MAIN_MENU, "SoundLab - Exercises");
+                    });
         }
     }
 
@@ -166,11 +195,10 @@ public class PianoController {
 
         VBox contentBox = new VBox(2.0);
         contentBox.setStyle(
-            "-fx-background-color: #3b3542; " +
-            "-fx-border-color: #2b2633; " +
-            "-fx-border-width: 3px; " +
-            "-fx-padding: 6px;"
-        );
+                "-fx-background-color: #3b3542; "
+                        + "-fx-border-color: #2b2633; "
+                        + "-fx-border-width: 3px; "
+                        + "-fx-padding: 6px;");
 
         for (int i = 0; i < options.length; i++) {
             final String text = options[i];
@@ -180,29 +208,30 @@ public class PianoController {
             optLabel.setMaxWidth(Double.MAX_VALUE);
 
             String idleStyle =
-                "-fx-background-color: #3b3542; " +
-                "-fx-text-fill: #bfa1db; " +
-                "-fx-font-family: 'Super Mario World Text Box'; " +
-                "-fx-font-size: 18px; " +
-                "-fx-padding: 8px 12px; " +
-                "-fx-cursor: hand;";
+                    "-fx-background-color: #3b3542; "
+                            + "-fx-text-fill: #bfa1db; "
+                            + "-fx-font-family: 'Super Mario World Text Box'; "
+                            + "-fx-font-size: 18px; "
+                            + "-fx-padding: 8px 12px; "
+                            + "-fx-cursor: hand;";
 
             String hoverStyle =
-                "-fx-background-color: #bfa1db; " +
-                "-fx-text-fill: #1a1523; " +
-                "-fx-font-family: 'Super Mario World Text Box'; " +
-                "-fx-font-size: 18px; " +
-                "-fx-padding: 8px 12px; " +
-                "-fx-cursor: hand;";
+                    "-fx-background-color: #bfa1db; "
+                            + "-fx-text-fill: #1a1523; "
+                            + "-fx-font-family: 'Super Mario World Text Box'; "
+                            + "-fx-font-size: 18px; "
+                            + "-fx-padding: 8px 12px; "
+                            + "-fx-cursor: hand;";
 
             optLabel.setStyle(idleStyle);
             optLabel.setOnMouseEntered(ev -> optLabel.setStyle(hoverStyle));
             optLabel.setOnMouseExited(ev -> optLabel.setStyle(idleStyle));
 
-            optLabel.setOnMouseClicked(ev -> {
-                popup.hide();
-                action.run();
-            });
+            optLabel.setOnMouseClicked(
+                    ev -> {
+                        popup.hide();
+                        action.run();
+                    });
 
             contentBox.getChildren().add(optLabel);
         }
@@ -221,7 +250,10 @@ public class PianoController {
         if (currentOpenPopup == popup) {
             currentOpenPopup = null;
         } else {
-            popup.show(owner, owner.localToScreen(0, owner.getHeight()).getX(), owner.localToScreen(0, owner.getHeight()).getY() + 3);
+            popup.show(
+                    owner,
+                    owner.localToScreen(0, owner.getHeight()).getX(),
+                    owner.localToScreen(0, owner.getHeight()).getY() + 3);
             currentOpenPopup = popup;
         }
     }
@@ -259,8 +291,10 @@ public class PianoController {
             whiteKey.setPrefSize(WHITE_KEY_W, WHITE_KEY_H);
             whiteKey.setMinSize(WHITE_KEY_W, WHITE_KEY_H);
             whiteKey.setMaxSize(WHITE_KEY_W, WHITE_KEY_H);
-            String idleStyle = "-fx-background-color: #e6dff0; -fx-text-fill: #3b3542; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 11px; -fx-padding: 0 0 12 0; -fx-border-color: #2b2633; -fx-border-width: 1px; -fx-cursor: hand;";
-            String activeStyle = "-fx-background-color: #bfa1db; -fx-text-fill: #1a1523; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 11px; -fx-padding: 0 0 12 0; -fx-border-color: #2b2633; -fx-border-width: 1px; -fx-cursor: hand;";
+            String idleStyle =
+                    "-fx-background-color: #e6dff0; -fx-text-fill: #3b3542; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 11px; -fx-padding: 0 0 12 0; -fx-border-color: #2b2633; -fx-border-width: 1px; -fx-cursor: hand;";
+            String activeStyle =
+                    "-fx-background-color: #bfa1db; -fx-text-fill: #1a1523; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 11px; -fx-padding: 0 0 12 0; -fx-border-color: #2b2633; -fx-border-width: 1px; -fx-cursor: hand;";
             registerKey(finalNoteName, finalMidiNote, whiteKey, idleStyle, activeStyle);
 
             whiteRow.getChildren().add(whiteKey);
@@ -283,11 +317,16 @@ public class PianoController {
                 blackKey.setPrefSize(BLACK_KEY_W, BLACK_KEY_H);
                 blackKey.setMinSize(BLACK_KEY_W, BLACK_KEY_H);
                 blackKey.setMaxSize(BLACK_KEY_W, BLACK_KEY_H);
-                String idleStyle = "-fx-background-color: #2b2633; -fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 9px; -fx-padding: 0 0 6 0; -fx-border-color: #1a1523; -fx-border-width: 1px; -fx-cursor: hand;";
-                String activeStyle = "-fx-background-color: #4b4459; -fx-text-fill: white; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 9px; -fx-padding: 0 0 6 0; -fx-border-color: #bfa1db; -fx-border-width: 1px; -fx-cursor: hand;";
+                String idleStyle =
+                        "-fx-background-color: #2b2633; -fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 9px; -fx-padding: 0 0 6 0; -fx-border-color: #1a1523; -fx-border-width: 1px; -fx-cursor: hand;";
+                String activeStyle =
+                        "-fx-background-color: #4b4459; -fx-text-fill: white; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 9px; -fx-padding: 0 0 6 0; -fx-border-color: #bfa1db; -fx-border-width: 1px; -fx-cursor: hand;";
                 registerKey(finalNoteName, finalMidiNote, blackKey, idleStyle, activeStyle);
 
-                double xPos = (whiteIndexInKeyboard + 1) * (WHITE_KEY_W + 1.0) - (BLACK_KEY_W / 2.0) - 0.5;
+                double xPos =
+                        (whiteIndexInKeyboard + 1) * (WHITE_KEY_W + 1.0)
+                                - (BLACK_KEY_W / 2.0)
+                                - 0.5;
                 blackKey.setLayoutX(xPos);
                 blackKey.setLayoutY(0);
 
@@ -307,7 +346,8 @@ public class PianoController {
         container.getChildren().add(keyboardWrapper);
     }
 
-    private void registerKey(String noteName, int midiNote, Button key, String idleStyle, String activeStyle) {
+    private void registerKey(
+            String noteName, int midiNote, Button key, String idleStyle, String activeStyle) {
         key.getProperties().put("idleStyle", idleStyle);
         key.getProperties().put("activeStyle", activeStyle);
         key.getProperties().put("noteName", noteName);
@@ -326,7 +366,8 @@ public class PianoController {
         boolean pressed = heldNotes.containsValue(midiNote);
         String style = (String) key.getProperties().get(pressed ? "activeStyle" : "idleStyle");
         if (midiNote >= pcBaseMidi && midiNote <= pcBaseMidi + LaptopKeyboard.SPAN) {
-            style += " -fx-border-color: #2b2633 #2b2633 #8e5fbf #2b2633; -fx-border-width: 1 1 7 1;";
+            style +=
+                    " -fx-border-color: #2b2633 #2b2633 #8e5fbf #2b2633; -fx-border-width: 1 1 7 1;";
         }
         key.setStyle(style);
     }
@@ -383,10 +424,15 @@ public class PianoController {
             return;
         }
         StringBuilder names = new StringBuilder();
-        heldNotes.values().stream().distinct().sorted().forEach(n -> {
-            Button key = keyButtons.get(n);
-            if (key != null) names.append(" ").append(key.getProperties().get("noteName"));
-        });
+        heldNotes.values().stream()
+                .distinct()
+                .sorted()
+                .forEach(
+                        n -> {
+                            Button key = keyButtons.get(n);
+                            if (key != null)
+                                names.append(" ").append(key.getProperties().get("noteName"));
+                        });
         activeNoteLabel.setText("[ PIANO :" + names + " ]");
     }
 
@@ -405,7 +451,8 @@ public class PianoController {
 
         int top = Math.min(HIGHEST_NOTE, pcBaseMidi + LaptopKeyboard.SPAN);
         String[] names = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
-        pcRangeLabel.setText("C" + (pcBaseMidi / 12 - 1) + " - " + names[top % 12] + (top / 12 - 1));
+        pcRangeLabel.setText(
+                "C" + (pcBaseMidi / 12 - 1) + " - " + names[top % 12] + (top / 12 - 1));
     }
 
     private void hidePopup() {
@@ -415,13 +462,16 @@ public class PianoController {
 
     private void setupPedalStyling(ToggleButton toggle) {
         if (toggle == null) return;
-        Runnable updateStyle = () -> {
-            if (toggle.isSelected()) {
-                toggle.setStyle("-fx-background-color: #bfa1db; -fx-text-fill: #2b2633; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 16px; -fx-font-weight: bold; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;");
-            } else {
-                toggle.setStyle("-fx-background-color: #4b4459; -fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 16px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;");
-            }
-        };
+        Runnable updateStyle =
+                () -> {
+                    if (toggle.isSelected()) {
+                        toggle.setStyle(
+                                "-fx-background-color: #bfa1db; -fx-text-fill: #2b2633; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 16px; -fx-font-weight: bold; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;");
+                    } else {
+                        toggle.setStyle(
+                                "-fx-background-color: #4b4459; -fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 16px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;");
+                    }
+                };
         updateStyle.run();
         toggle.selectedProperty().addListener((obs, oldVal, newVal) -> updateStyle.run());
     }
