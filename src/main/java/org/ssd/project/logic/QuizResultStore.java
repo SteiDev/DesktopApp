@@ -1,10 +1,12 @@
+package org.ssd.project.logic;
+
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Finished quiz results. IN MEMORY ONLY: they are lost when the app closes.
- * Replace the inside of this class with JDBC/SQLite calls once the backend is ready.
+ * Finished quiz results. IN MEMORY ONLY: they are lost when the app closes. Replace the inside of
+ * this class with JDBC/SQLite calls once the backend is ready.
  */
 public final class QuizResultStore {
 
@@ -14,9 +16,13 @@ public final class QuizResultStore {
 
     private QuizResultStore() {}
 
-    public static void save(Result result) { RESULTS.add(result); }
+    public static void save(Result result) {
+        RESULTS.add(result);
+    }
 
-    public static List<Result> all() { return List.copyOf(RESULTS); }
+    public static List<Result> all() {
+        return List.copyOf(RESULTS);
+    }
 
     /** Accuracy across all quizzes on a topic, or -1 if none were taken. */
     public static int accuracyPercent(QuizTopic topic) {

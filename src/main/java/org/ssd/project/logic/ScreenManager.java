@@ -1,3 +1,6 @@
+package org.ssd.project.logic;
+
+import java.net.URL;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
@@ -7,8 +10,6 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.stage.Stage;
-
-import java.net.URL;
 
 public class ScreenManager {
     private static Stage primaryStage;
@@ -41,7 +42,7 @@ public class ScreenManager {
             }
 
             Parent root = FXMLLoader.load(resourceUrl);
-            if ("login.fxml".equals(fxmlFileName)) {
+            if (ResourcePaths.FXML_LOGIN.equals(fxmlFileName)) {
                 setUpGuestEntry(root);
             }
             if (primaryStage.getScene() == null) {
@@ -66,25 +67,30 @@ public class ScreenManager {
             System.err.println("login.fxml has no element with fx:id=\"guestOption\"");
             return;
         }
-        guestOption.setOnMouseClicked(e -> {
-            Session.startGuest();
-            switchTo("main_menu.fxml", "SoundLab - Main Menu (Guest)");
-        });
+        guestOption.setOnMouseClicked(
+                e -> {
+                    Session.startGuest();
+                    switchTo(ResourcePaths.FXML_MAIN_MENU, "SoundLab - Main Menu (Guest)");
+                });
     }
 
     private static void askGuestToSignIn() {
         ButtonType signIn = new ButtonType("Log In / Register", ButtonBar.ButtonData.OK_DONE);
         ButtonType stay = new ButtonType("Stay as Guest", ButtonBar.ButtonData.CANCEL_CLOSE);
 
-        Alert alert = new Alert(Alert.AlertType.INFORMATION,
-            "Exercises, results, the dashboard and account settings need an account.", signIn, stay);
+        Alert alert =
+                new Alert(
+                        Alert.AlertType.INFORMATION,
+                        "Exercises, results, the dashboard and account settings need an account.",
+                        signIn,
+                        stay);
         alert.setTitle("Account required");
         alert.setHeaderText(null);
         alert.initOwner(primaryStage);
 
         if (alert.showAndWait().orElse(stay) == signIn) {
             Session.endGuest();
-            switchTo("login.fxml", "SoundLab - Login");
+            switchTo(ResourcePaths.FXML_LOGIN, "SoundLab - Login");
         }
     }
 }

@@ -1,3 +1,13 @@
+package org.ssd.project.logic;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.event.EventHandler;
@@ -15,18 +25,9 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Popup;
-
 import javax.sound.midi.MidiChannel;
 import javax.sound.midi.MidiSystem;
 import javax.sound.midi.Synthesizer;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Deque;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 public class OrganController {
 
@@ -92,23 +93,53 @@ public class OrganController {
     private static final int MAX_BASE_MIDI = 84;
 
     private static final int[] MIXTURE_OFFSETS = {24, 31, 36, 43};
-    private static final String[] CHROMATIC_NAMES = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+    private static final String[] CHROMATIC_NAMES = {
+        "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"
+    };
 
-    private static final List<KeyCode> TOP_ZONE_KEYS = Arrays.asList(
-        KeyCode.Q, KeyCode.DIGIT2, KeyCode.W, KeyCode.DIGIT3, KeyCode.E, KeyCode.R,
-        KeyCode.DIGIT5, KeyCode.T, KeyCode.DIGIT6, KeyCode.Y, KeyCode.DIGIT7, KeyCode.U,
-        KeyCode.I, KeyCode.DIGIT9, KeyCode.O, KeyCode.DIGIT0, KeyCode.P
-    );
-    private static final List<KeyCode> LOW_ZONE_KEYS = Arrays.asList(
-        KeyCode.Z, KeyCode.S, KeyCode.X, KeyCode.D, KeyCode.C, KeyCode.V,
-        KeyCode.G, KeyCode.B, KeyCode.H, KeyCode.N, KeyCode.J, KeyCode.M,
-        KeyCode.COMMA, KeyCode.L, KeyCode.PERIOD, KeyCode.SEMICOLON, KeyCode.SLASH
-    );
+    private static final List<KeyCode> TOP_ZONE_KEYS =
+            Arrays.asList(
+                    KeyCode.Q,
+                    KeyCode.DIGIT2,
+                    KeyCode.W,
+                    KeyCode.DIGIT3,
+                    KeyCode.E,
+                    KeyCode.R,
+                    KeyCode.DIGIT5,
+                    KeyCode.T,
+                    KeyCode.DIGIT6,
+                    KeyCode.Y,
+                    KeyCode.DIGIT7,
+                    KeyCode.U,
+                    KeyCode.I,
+                    KeyCode.DIGIT9,
+                    KeyCode.O,
+                    KeyCode.DIGIT0,
+                    KeyCode.P);
+    private static final List<KeyCode> LOW_ZONE_KEYS =
+            Arrays.asList(
+                    KeyCode.Z,
+                    KeyCode.S,
+                    KeyCode.X,
+                    KeyCode.D,
+                    KeyCode.C,
+                    KeyCode.V,
+                    KeyCode.G,
+                    KeyCode.B,
+                    KeyCode.H,
+                    KeyCode.N,
+                    KeyCode.J,
+                    KeyCode.M,
+                    KeyCode.COMMA,
+                    KeyCode.L,
+                    KeyCode.PERIOD,
+                    KeyCode.SEMICOLON,
+                    KeyCode.SLASH);
 
     private static final String ROW_IDLE_STYLE =
-        "-fx-background-color: #3b3542; -fx-padding: 14px 20px; -fx-border-color: #2b2633; -fx-border-width: 3px;";
+            "-fx-background-color: #3b3542; -fx-padding: 14px 20px; -fx-border-color: #2b2633; -fx-border-width: 3px;";
     private static final String ROW_ACTIVE_STYLE =
-        "-fx-background-color: #3b3542; -fx-padding: 14px 20px; -fx-border-color: #bfa1db; -fx-border-width: 3px;";
+            "-fx-background-color: #3b3542; -fx-padding: 14px 20px; -fx-border-color: #bfa1db; -fx-border-width: 3px;";
 
     private final Map<String, Integer> manualBase = new HashMap<>();
 
@@ -122,8 +153,13 @@ public class OrganController {
         final String manual;
         final String label;
         final List<int[]> notes = new ArrayList<>();
-        HeldKey(String manual, String label) { this.manual = manual; this.label = label; }
+
+        HeldKey(String manual, String label) {
+            this.manual = manual;
+            this.label = label;
+        }
     }
+
     private final Map<String, HeldKey> heldKeys = new LinkedHashMap<>();
     private final int[][] soundingCount = new int[3][128];
 
@@ -139,30 +175,36 @@ public class OrganController {
         manualBase.put("GREAT", 60);
         manualBase.put("CHOIR", 48);
 
-        Task<Void> initTask = new Task<Void>() {
-            @Override
-            protected Void call() throws Exception {
-                initMidi();
-                Platform.runLater(() -> {
-                    buildManual(swellManualContainer, "SWELL", manualBase.get("SWELL"));
-                    buildManual(greatManualContainer, "GREAT", manualBase.get("GREAT"));
-                    buildManual(choirManualContainer, "CHOIR", manualBase.get("CHOIR"));
-                    updateRangeLabel("SWELL");
-                    updateRangeLabel("GREAT");
-                    updateRangeLabel("CHOIR");
-                    refreshKeyBindings();
-                    applyTremulant();
-                });
-                return null;
-            }
-        };
+        Task<Void> initTask =
+                new Task<Void>() {
+                    @Override
+                    protected Void call() throws Exception {
+                        initMidi();
+                        Platform.runLater(
+                                () -> {
+                                    buildManual(
+                                            swellManualContainer, "SWELL", manualBase.get("SWELL"));
+                                    buildManual(
+                                            greatManualContainer, "GREAT", manualBase.get("GREAT"));
+                                    buildManual(
+                                            choirManualContainer, "CHOIR", manualBase.get("CHOIR"));
+                                    updateRangeLabel("SWELL");
+                                    updateRangeLabel("GREAT");
+                                    updateRangeLabel("CHOIR");
+                                    refreshKeyBindings();
+                                    applyTremulant();
+                                });
+                        return null;
+                    }
+                };
 
-        initTask.setOnSucceeded(e -> {
-            if (loadingOverlay != null) {
-                loadingOverlay.setVisible(false);
-                loadingOverlay.setManaged(false);
-            }
-        });
+        initTask.setOnSucceeded(
+                e -> {
+                    if (loadingOverlay != null) {
+                        loadingOverlay.setVisible(false);
+                        loadingOverlay.setManaged(false);
+                    }
+                });
 
         new Thread(initTask).start();
 
@@ -170,22 +212,23 @@ public class OrganController {
         setupDirectNavButtons();
 
         if (backButton != null) {
-            backButton.setOnMouseClicked(e -> {
-                ScreenManager.switchTo("main_menu.fxml", "SoundLab - Main Menu");
-            });
+            backButton.setOnMouseClicked(
+                    e -> {
+                        ScreenManager.switchTo(
+                                ResourcePaths.FXML_MAIN_MENU, "SoundLab - Main Menu");
+                    });
         }
 
         if (synthMenuBtn != null) {
             synthMenuBtn.setStyle(
-                "-fx-background-color: #bfa1db; " +
-                "-fx-text-fill: #2b2633; " +
-                "-fx-font-family: 'Super Mario World Text Box'; " +
-                "-fx-font-size: 16px; " +
-                "-fx-font-weight: bold; " +
-                "-fx-border-color: #2b2633; " +
-                "-fx-border-width: 3px; " +
-                "-fx-cursor: hand;"
-            );
+                    "-fx-background-color: #bfa1db; "
+                            + "-fx-text-fill: #2b2633; "
+                            + "-fx-font-family: 'Super Mario World Text Box'; "
+                            + "-fx-font-size: 16px; "
+                            + "-fx-font-weight: bold; "
+                            + "-fx-border-color: #2b2633; "
+                            + "-fx-border-width: 3px; "
+                            + "-fx-cursor: hand;");
         }
 
         setupStopStyling(swToGtToggle, "'Hack', monospace");
@@ -196,60 +239,77 @@ public class OrganController {
         setupStopStyling(mixtureToggle, "'Super Mario World Text Box'");
 
         if (tremulantToggle != null) {
-            tremulantToggle.selectedProperty().addListener((obs, oldVal, newVal) -> applyTremulant());
+            tremulantToggle
+                    .selectedProperty()
+                    .addListener((obs, oldVal, newVal) -> applyTremulant());
         }
 
         if (swellOctDownBtn != null) swellOctDownBtn.setOnAction(e -> shiftOctave("SWELL", -1));
-        if (swellOctUpBtn != null)   swellOctUpBtn.setOnAction(e -> shiftOctave("SWELL", 1));
+        if (swellOctUpBtn != null) swellOctUpBtn.setOnAction(e -> shiftOctave("SWELL", 1));
         if (greatOctDownBtn != null) greatOctDownBtn.setOnAction(e -> shiftOctave("GREAT", -1));
-        if (greatOctUpBtn != null)   greatOctUpBtn.setOnAction(e -> shiftOctave("GREAT", 1));
+        if (greatOctUpBtn != null) greatOctUpBtn.setOnAction(e -> shiftOctave("GREAT", 1));
         if (choirOctDownBtn != null) choirOctDownBtn.setOnAction(e -> shiftOctave("CHOIR", -1));
-        if (choirOctUpBtn != null)   choirOctUpBtn.setOnAction(e -> shiftOctave("CHOIR", 1));
+        if (choirOctUpBtn != null) choirOctUpBtn.setOnAction(e -> shiftOctave("CHOIR", 1));
 
         if (swellKeysBtn != null) swellKeysBtn.setOnAction(e -> toggleManualInTwoHandPair("SWELL"));
         if (greatKeysBtn != null) greatKeysBtn.setOnAction(e -> toggleManualInTwoHandPair("GREAT"));
         if (choirKeysBtn != null) choirKeysBtn.setOnAction(e -> toggleManualInTwoHandPair("CHOIR"));
 
         if (activeNoteLabel != null) {
-            activeNoteLabel.sceneProperty().addListener((obs, oldScene, newScene) -> {
-                if (newScene != null) {
-                    attachKeyboard(newScene);
-                } else if (oldScene != null) {
-                    hideOpenPopup();
-                    closeMidi();
-                }
-            });
+            activeNoteLabel
+                    .sceneProperty()
+                    .addListener(
+                            (obs, oldScene, newScene) -> {
+                                if (newScene != null) {
+                                    attachKeyboard(newScene);
+                                } else if (oldScene != null) {
+                                    hideOpenPopup();
+                                    closeMidi();
+                                }
+                            });
         }
     }
 
     private void setupDirectNavButtons() {
         if (dashboardBtn != null) {
-            dashboardBtn.setOnAction(e -> {
-                hideOpenPopup();
-                ScreenManager.switchTo("dashboard.fxml", "SoundLab - Learning Dashboard");
-            });
+            dashboardBtn.setOnAction(
+                    e -> {
+                        hideOpenPopup();
+                        ScreenManager.switchTo(
+                                ResourcePaths.FXML_DASHBOARD, "SoundLab - Learning Dashboard");
+                    });
         }
 
         if (exercisesBtn != null) {
-            exercisesBtn.setOnAction(e -> {
-                hideOpenPopup();
-                MainMenuController.openOnExercises();
-                ScreenManager.switchTo("main_menu.fxml", "SoundLab - Exercises");
-            });
+            exercisesBtn.setOnAction(
+                    e -> {
+                        hideOpenPopup();
+                        MainMenuController.openOnExercises();
+                        ScreenManager.switchTo(
+                                ResourcePaths.FXML_MAIN_MENU, "SoundLab - Exercises");
+                    });
         }
     }
 
     private void setupSynthDropdown() {
-        synthPopup = createCustomPopup(
-            new String[]{"Acoustic Grand Piano", "Organ", "Synth Lead"},
-            new Runnable[]{
-                () -> { ScreenManager.switchTo("piano.fxml", "SoundLab - Acoustic Grand Piano"); },
-                () -> {},
-                () -> { ScreenManager.switchTo("synth_lead.fxml", "SoundLab - Synth Lead"); }
-            }
-        );
+        synthPopup =
+                createCustomPopup(
+                        new String[] {"Acoustic Grand Piano", "Organ", "Synth Lead"},
+                        new Runnable[] {
+                            () -> {
+                                ScreenManager.switchTo(
+                                        ResourcePaths.FXML_PIANO,
+                                        "SoundLab - Acoustic Grand Piano");
+                            },
+                            () -> {},
+                            () -> {
+                                ScreenManager.switchTo(
+                                        ResourcePaths.FXML_SYNTH_LEAD, "SoundLab - Synth Lead");
+                            }
+                        });
         synthPopup.setAutoHide(false);
-        if (synthMenuBtn != null) synthMenuBtn.setOnAction(e -> togglePopup(synthPopup, synthMenuBtn));
+        if (synthMenuBtn != null)
+            synthMenuBtn.setOnAction(e -> togglePopup(synthPopup, synthMenuBtn));
     }
 
     private void hideOpenPopup() {
@@ -265,11 +325,10 @@ public class OrganController {
 
         VBox contentBox = new VBox(2.0);
         contentBox.setStyle(
-            "-fx-background-color: #3b3542; " +
-            "-fx-border-color: #2b2633; " +
-            "-fx-border-width: 3px; " +
-            "-fx-padding: 6px;"
-        );
+                "-fx-background-color: #3b3542; "
+                        + "-fx-border-color: #2b2633; "
+                        + "-fx-border-width: 3px; "
+                        + "-fx-padding: 6px;");
 
         for (int i = 0; i < options.length; i++) {
             final String text = options[i];
@@ -279,30 +338,31 @@ public class OrganController {
             optLabel.setMaxWidth(Double.MAX_VALUE);
 
             String idleStyle =
-                "-fx-background-color: #3b3542; " +
-                "-fx-text-fill: #bfa1db; " +
-                "-fx-font-family: 'Super Mario World Text Box'; " +
-                "-fx-font-size: 18px; " +
-                "-fx-padding: 8px 12px; " +
-                "-fx-cursor: hand;";
+                    "-fx-background-color: #3b3542; "
+                            + "-fx-text-fill: #bfa1db; "
+                            + "-fx-font-family: 'Super Mario World Text Box'; "
+                            + "-fx-font-size: 18px; "
+                            + "-fx-padding: 8px 12px; "
+                            + "-fx-cursor: hand;";
 
             String hoverStyle =
-                "-fx-background-color: #bfa1db; " +
-                "-fx-text-fill: #1a1523; " +
-                "-fx-font-family: 'Super Mario World Text Box'; " +
-                "-fx-font-size: 18px; " +
-                "-fx-padding: 8px 12px; " +
-                "-fx-cursor: hand;";
+                    "-fx-background-color: #bfa1db; "
+                            + "-fx-text-fill: #1a1523; "
+                            + "-fx-font-family: 'Super Mario World Text Box'; "
+                            + "-fx-font-size: 18px; "
+                            + "-fx-padding: 8px 12px; "
+                            + "-fx-cursor: hand;";
 
             optLabel.setStyle(idleStyle);
             optLabel.setOnMouseEntered(ev -> optLabel.setStyle(hoverStyle));
             optLabel.setOnMouseExited(ev -> optLabel.setStyle(idleStyle));
 
-            optLabel.setOnMouseClicked(ev -> {
-                popup.hide();
-                currentOpenPopup = null;
-                action.run();
-            });
+            optLabel.setOnMouseClicked(
+                    ev -> {
+                        popup.hide();
+                        currentOpenPopup = null;
+                        action.run();
+                    });
 
             contentBox.getChildren().add(optLabel);
         }
@@ -320,10 +380,9 @@ public class OrganController {
             currentOpenPopup = null;
         } else {
             popup.show(
-                owner,
-                owner.localToScreen(0, owner.getHeight()).getX(),
-                owner.localToScreen(0, owner.getHeight()).getY() + 3
-            );
+                    owner,
+                    owner.localToScreen(0, owner.getHeight()).getX(),
+                    owner.localToScreen(0, owner.getHeight()).getY() + 3);
             currentOpenPopup = popup;
         }
     }
@@ -354,12 +413,18 @@ public class OrganController {
     }
 
     private void refreshKeyBindings() {
-        for (String manual : new String[]{"SWELL", "GREAT", "CHOIR"}) {
+        for (String manual : new String[] {"SWELL", "GREAT", "CHOIR"}) {
             boolean isLow = manual.equals(lowOwner);
             boolean isTop = manual.equals(topOwner);
 
-            Button button = "SWELL".equals(manual) ? swellKeysBtn : "CHOIR".equals(manual) ? choirKeysBtn : greatKeysBtn;
-            HBox row = "SWELL".equals(manual) ? swellRow : "CHOIR".equals(manual) ? choirRow : greatRow;
+            Button button =
+                    "SWELL".equals(manual)
+                            ? swellKeysBtn
+                            : "CHOIR".equals(manual) ? choirKeysBtn : greatKeysBtn;
+            HBox row =
+                    "SWELL".equals(manual)
+                            ? swellRow
+                            : "CHOIR".equals(manual) ? choirRow : greatRow;
 
             if (button != null) {
                 button.setText("KEYS: " + (isTop ? "TOP" : isLow ? "LOW" : "OFF"));
@@ -389,19 +454,23 @@ public class OrganController {
                 Button whiteKey = new Button(noteName);
                 whiteKey.setAlignment(Pos.BOTTOM_CENTER);
                 whiteKey.setPrefSize(WHITE_KEY_W, WHITE_KEY_H);
-                String idleStyle = "-fx-background-color: #e6dff0; -fx-text-fill: #3b3542; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 13px; -fx-padding: 0 0 10 0; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;";
-                String activeStyle = "-fx-background-color: #bfa1db; -fx-text-fill: #1a1523; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 13px; -fx-padding: 0 0 10 0; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;";
+                String idleStyle =
+                        "-fx-background-color: #e6dff0; -fx-text-fill: #3b3542; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 13px; -fx-padding: 0 0 10 0; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;";
+                String activeStyle =
+                        "-fx-background-color: #bfa1db; -fx-text-fill: #1a1523; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 13px; -fx-padding: 0 0 10 0; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;";
                 whiteKey.setStyle(idleStyle);
                 registerKey(manualName, midiNote, whiteKey, idleStyle, activeStyle);
 
-                whiteKey.setOnMousePressed(ev -> {
-                    whiteKey.setStyle(activeStyle);
-                    triggerManualNote(manualName, noteName, midiNote, true);
-                });
-                whiteKey.setOnMouseReleased(ev -> {
-                    whiteKey.setStyle(idleStyle);
-                    triggerManualNote(manualName, noteName, midiNote, false);
-                });
+                whiteKey.setOnMousePressed(
+                        ev -> {
+                            whiteKey.setStyle(activeStyle);
+                            triggerManualNote(manualName, noteName, midiNote, true);
+                        });
+                whiteKey.setOnMouseReleased(
+                        ev -> {
+                            whiteKey.setStyle(idleStyle);
+                            triggerManualNote(manualName, noteName, midiNote, false);
+                        });
 
                 whiteRow.getChildren().add(whiteKey);
             }
@@ -414,23 +483,30 @@ public class OrganController {
                 Button blackKey = new Button(BLACK_NOTES[b]);
                 blackKey.setAlignment(Pos.BOTTOM_CENTER);
                 blackKey.setPrefSize(BLACK_KEY_W, BLACK_KEY_H);
-                String idleStyle = "-fx-background-color: #2b2633; -fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 11px; -fx-padding: 0 0 8 0; -fx-border-color: #1a1523; -fx-border-width: 3px; -fx-cursor: hand;";
-                String activeStyle = "-fx-background-color: #4b4459; -fx-text-fill: white; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 11px; -fx-padding: 0 0 8 0; -fx-border-color: #bfa1db; -fx-border-width: 3px; -fx-cursor: hand;";
+                String idleStyle =
+                        "-fx-background-color: #2b2633; -fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 11px; -fx-padding: 0 0 8 0; -fx-border-color: #1a1523; -fx-border-width: 3px; -fx-cursor: hand;";
+                String activeStyle =
+                        "-fx-background-color: #4b4459; -fx-text-fill: white; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 11px; -fx-padding: 0 0 8 0; -fx-border-color: #bfa1db; -fx-border-width: 3px; -fx-cursor: hand;";
                 blackKey.setStyle(idleStyle);
                 registerKey(manualName, midiNote, blackKey, idleStyle, activeStyle);
 
-                double xPos = (whiteIndexInKeyboard + 1) * (WHITE_KEY_W + 2.0) - (BLACK_KEY_W / 2.0) - 1.0;
+                double xPos =
+                        (whiteIndexInKeyboard + 1) * (WHITE_KEY_W + 2.0)
+                                - (BLACK_KEY_W / 2.0)
+                                - 1.0;
                 blackKey.setLayoutX(xPos);
                 blackKey.setLayoutY(0);
 
-                blackKey.setOnMousePressed(ev -> {
-                    blackKey.setStyle(activeStyle);
-                    triggerManualNote(manualName, noteName, midiNote, true);
-                });
-                blackKey.setOnMouseReleased(ev -> {
-                    blackKey.setStyle(idleStyle);
-                    triggerManualNote(manualName, noteName, midiNote, false);
-                });
+                blackKey.setOnMousePressed(
+                        ev -> {
+                            blackKey.setStyle(activeStyle);
+                            triggerManualNote(manualName, noteName, midiNote, true);
+                        });
+                blackKey.setOnMouseReleased(
+                        ev -> {
+                            blackKey.setStyle(idleStyle);
+                            triggerManualNote(manualName, noteName, midiNote, false);
+                        });
 
                 blackOverlay.getChildren().add(blackKey);
             }
@@ -463,7 +539,7 @@ public class OrganController {
         List<Integer> notesToPlay = notesForStops(baseMidi);
         for (int ch : channelsToPlay) {
             for (int n : notesToPlay) {
-                held.notes.add(new int[]{ch, n});
+                held.notes.add(new int[] {ch, n});
                 soundNote(ch, n, true);
             }
         }
@@ -476,7 +552,9 @@ public class OrganController {
     private List<Integer> notesForStops(int baseMidi) {
         List<Integer> notes = new ArrayList<>();
 
-        if (principal8Toggle == null || principal8Toggle.isSelected() || (!octave4Toggle.isSelected() && !mixtureToggle.isSelected())) {
+        if (principal8Toggle == null
+                || principal8Toggle.isSelected()
+                || (!octave4Toggle.isSelected() && !mixtureToggle.isSelected())) {
             notes.add(baseMidi);
         }
         if (octave4Toggle != null && octave4Toggle.isSelected()) {
@@ -550,7 +628,8 @@ public class OrganController {
         return CHROMATIC_NAMES[midi % 12] + ((midi / 12) - 1);
     }
 
-    private void registerKey(String manual, int midiNote, Button key, String idleStyle, String activeStyle) {
+    private void registerKey(
+            String manual, int midiNote, Button key, String idleStyle, String activeStyle) {
         key.getProperties().put("idleStyle", idleStyle);
         key.getProperties().put("activeStyle", activeStyle);
         keyButtons.put(manual + ":" + midiNote, key);
@@ -571,7 +650,7 @@ public class OrganController {
             activeNoteLabel.setText("[ " + heldKeys.size() + " KEYS ]");
         } else {
             StringBuilder text = new StringBuilder();
-            for (String manual : new String[]{"SWELL", "GREAT", "CHOIR"}) {
+            for (String manual : new String[] {"SWELL", "GREAT", "CHOIR"}) {
                 StringBuilder names = new StringBuilder();
                 for (HeldKey held : heldKeys.values()) {
                     if (held.manual.equals(manual)) names.append(" ").append(held.label);
@@ -592,7 +671,10 @@ public class OrganController {
     }
 
     private void updateRangeLabel(String manual) {
-        Label label = "SWELL".equals(manual) ? swellRangeLabel : "CHOIR".equals(manual) ? choirRangeLabel : greatRangeLabel;
+        Label label =
+                "SWELL".equals(manual)
+                        ? swellRangeLabel
+                        : "CHOIR".equals(manual) ? choirRangeLabel : greatRangeLabel;
         if (label == null) return;
         int base = manualBase.get(manual);
         label.setText("C" + ((base / 12) - 1) + " - B" + (base / 12));
@@ -618,41 +700,47 @@ public class OrganController {
         detachKeyboard();
         keyScene = scene;
 
-        keyPressedHandler = ev -> {
-            if (ev.isControlDown() || ev.isAltDown() || ev.isMetaDown()) return;
-            KeyCode code = ev.getCode();
+        keyPressedHandler =
+                ev -> {
+                    if (ev.isControlDown() || ev.isAltDown() || ev.isMetaDown()) return;
+                    KeyCode code = ev.getCode();
 
-            if (code == KeyCode.ESCAPE) { releaseAll(); ev.consume(); return; }
+                    if (code == KeyCode.ESCAPE) {
+                        releaseAll();
+                        ev.consume();
+                        return;
+                    }
 
-            String manual;
-            int offset;
-            int topIndex = TOP_ZONE_KEYS.indexOf(code);
-            int lowIndex = LOW_ZONE_KEYS.indexOf(code);
-            if (topIndex >= 0) {
-                manual = topOwner;
-                offset = topIndex;
-            } else if (lowIndex >= 0) {
-                manual = lowOwner;
-                offset = lowIndex;
-            } else {
-                return;
-            }
-            if (manual == null) return;
-            ev.consume();
-            if (offset > 23) return;
-            if (keyboardKeyIds.containsKey(code)) return;
+                    String manual;
+                    int offset;
+                    int topIndex = TOP_ZONE_KEYS.indexOf(code);
+                    int lowIndex = LOW_ZONE_KEYS.indexOf(code);
+                    if (topIndex >= 0) {
+                        manual = topOwner;
+                        offset = topIndex;
+                    } else if (lowIndex >= 0) {
+                        manual = lowOwner;
+                        offset = lowIndex;
+                    } else {
+                        return;
+                    }
+                    if (manual == null) return;
+                    ev.consume();
+                    if (offset > 23) return;
+                    if (keyboardKeyIds.containsKey(code)) return;
 
-            int midi = manualBase.get(manual) + offset;
-            keyboardKeyIds.put(code, manual + ":" + midi);
-            triggerManualNote(manual, noteNameOf(midi), midi, true);
-        };
+                    int midi = manualBase.get(manual) + offset;
+                    keyboardKeyIds.put(code, manual + ":" + midi);
+                    triggerManualNote(manual, noteNameOf(midi), midi, true);
+                };
 
-        keyReleasedHandler = ev -> {
-            String id = keyboardKeyIds.remove(ev.getCode());
-            if (id == null) return;
-            ev.consume();
-            stopKey(id);
-        };
+        keyReleasedHandler =
+                ev -> {
+                    String id = keyboardKeyIds.remove(ev.getCode());
+                    if (id == null) return;
+                    ev.consume();
+                    stopKey(id);
+                };
 
         scene.addEventFilter(KeyEvent.KEY_PRESSED, keyPressedHandler);
         scene.addEventFilter(KeyEvent.KEY_RELEASED, keyReleasedHandler);
@@ -668,13 +756,20 @@ public class OrganController {
 
     private void setupStopStyling(ToggleButton toggle, String fontFamily) {
         if (toggle == null) return;
-        Runnable updateStyle = () -> {
-            if (toggle.isSelected()) {
-                toggle.setStyle("-fx-background-color: #bfa1db; -fx-text-fill: #2b2633; -fx-font-family: " + fontFamily + "; -fx-font-size: 15px; -fx-font-weight: bold; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;");
-            } else {
-                toggle.setStyle("-fx-background-color: #4b4459; -fx-text-fill: #bfa1db; -fx-font-family: " + fontFamily + "; -fx-font-size: 15px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;");
-            }
-        };
+        Runnable updateStyle =
+                () -> {
+                    if (toggle.isSelected()) {
+                        toggle.setStyle(
+                                "-fx-background-color: #bfa1db; -fx-text-fill: #2b2633; -fx-font-family: "
+                                        + fontFamily
+                                        + "; -fx-font-size: 15px; -fx-font-weight: bold; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;");
+                    } else {
+                        toggle.setStyle(
+                                "-fx-background-color: #4b4459; -fx-text-fill: #bfa1db; -fx-font-family: "
+                                        + fontFamily
+                                        + "; -fx-font-size: 15px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;");
+                    }
+                };
         updateStyle.run();
         toggle.selectedProperty().addListener((obs, oldVal, newVal) -> updateStyle.run());
     }

@@ -1,3 +1,8 @@
+package org.ssd.project.logic;
+
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
@@ -12,11 +17,6 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Popup;
-
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.Map;
-
 import javax.sound.midi.MidiChannel;
 import javax.sound.midi.MidiSystem;
 import javax.sound.midi.Synthesizer;
@@ -71,24 +71,27 @@ public class SynthLeadController {
 
     @FXML
     public void initialize() {
-        Task<Void> initTask = new Task<Void>() {
-            @Override
-            protected Void call() throws Exception {
-                initMidi();
-                Platform.runLater(() -> {
-                    buildLeadKeyboard(leadKeyboardContainer, baseMidiNote);
-                    updateRangeLabel();
-                });
-                return null;
-            }
-        };
+        Task<Void> initTask =
+                new Task<Void>() {
+                    @Override
+                    protected Void call() throws Exception {
+                        initMidi();
+                        Platform.runLater(
+                                () -> {
+                                    buildLeadKeyboard(leadKeyboardContainer, baseMidiNote);
+                                    updateRangeLabel();
+                                });
+                        return null;
+                    }
+                };
 
-        initTask.setOnSucceeded(e -> {
-            if (loadingOverlay != null) {
-                loadingOverlay.setVisible(false);
-                loadingOverlay.setManaged(false);
-            }
-        });
+        initTask.setOnSucceeded(
+                e -> {
+                    if (loadingOverlay != null) {
+                        loadingOverlay.setVisible(false);
+                        loadingOverlay.setManaged(false);
+                    }
+                });
 
         new Thread(initTask).start();
 
@@ -100,33 +103,51 @@ public class SynthLeadController {
         setupToggleStyling(sineWaveToggle);
 
         if (activeNoteLabel != null) {
-            LaptopKeyboard.bind(activeNoteLabel, new LaptopKeyboard.Listener() {
-                @Override public void keyDown(String sourceId, int offset) { pressLaptopKey(sourceId, offset); }
-                @Override public void keyUp(String sourceId) { releaseNote(sourceId); }
-                @Override public void allUp() { releaseAll(); }
-            }, () -> { hideOpenPopup(); closeMidi(); });
+            LaptopKeyboard.bind(
+                    activeNoteLabel,
+                    new LaptopKeyboard.Listener() {
+                        @Override
+                        public void keyDown(String sourceId, int offset) {
+                            pressLaptopKey(sourceId, offset);
+                        }
+
+                        @Override
+                        public void keyUp(String sourceId) {
+                            releaseNote(sourceId);
+                        }
+
+                        @Override
+                        public void allUp() {
+                            releaseAll();
+                        }
+                    },
+                    () -> {
+                        hideOpenPopup();
+                        closeMidi();
+                    });
         }
 
         if (octDownBtn != null) octDownBtn.setOnAction(e -> shiftOctave(-1));
         if (octUpBtn != null) octUpBtn.setOnAction(e -> shiftOctave(1));
 
         if (backButton != null) {
-            backButton.setOnMouseClicked(e -> {
-                ScreenManager.switchTo("main_menu.fxml", "SoundLab - Main Menu");
-            });
+            backButton.setOnMouseClicked(
+                    e -> {
+                        ScreenManager.switchTo(
+                                ResourcePaths.FXML_MAIN_MENU, "SoundLab - Main Menu");
+                    });
         }
 
         if (synthMenuBtn != null) {
             synthMenuBtn.setStyle(
-                "-fx-background-color: #bfa1db; " +
-                "-fx-text-fill: #2b2633; " +
-                "-fx-font-family: 'Super Mario World Text Box'; " +
-                "-fx-font-size: 16px; " +
-                "-fx-font-weight: bold; " +
-                "-fx-border-color: #2b2633; " +
-                "-fx-border-width: 3px; " +
-                "-fx-cursor: hand;"
-            );
+                    "-fx-background-color: #bfa1db; "
+                            + "-fx-text-fill: #2b2633; "
+                            + "-fx-font-family: 'Super Mario World Text Box'; "
+                            + "-fx-font-size: 16px; "
+                            + "-fx-font-weight: bold; "
+                            + "-fx-border-color: #2b2633; "
+                            + "-fx-border-width: 3px; "
+                            + "-fx-cursor: hand;");
         }
     }
 
@@ -149,38 +170,58 @@ public class SynthLeadController {
         String endName = WHITE_NOTES[0] + ((endMidi / 12) - 1);
         int laptopTop = baseMidiNote + LaptopKeyboard.SPAN;
         String laptopTopName = "E" + ((laptopTop / 12) - 1);
-        rangeLabel.setText("POLYPHONIC LEAD KEYBOARD (" + startName + " - " + endName + " : 37 KEYS)"
-            + "   |   LAPTOP KEYS: " + startName + " - " + laptopTopName);
+        rangeLabel.setText(
+                "POLYPHONIC LEAD KEYBOARD ("
+                        + startName
+                        + " - "
+                        + endName
+                        + " : 37 KEYS)"
+                        + "   |   LAPTOP KEYS: "
+                        + startName
+                        + " - "
+                        + laptopTopName);
     }
 
     private void setupDirectNavButtons() {
         if (dashboardBtn != null) {
-            dashboardBtn.setOnAction(e -> {
-                hideOpenPopup();
-                ScreenManager.switchTo("dashboard.fxml", "SoundLab - Learning Dashboard");
-            });
+            dashboardBtn.setOnAction(
+                    e -> {
+                        hideOpenPopup();
+                        ScreenManager.switchTo(
+                                ResourcePaths.FXML_DASHBOARD, "SoundLab - Learning Dashboard");
+                    });
         }
 
         if (quizBtn != null) {
-            quizBtn.setOnAction(e -> {
-                hideOpenPopup();
-                MainMenuController.openOnExercises();
-                ScreenManager.switchTo("main_menu.fxml", "SoundLab - Exercises");
-            });
+            quizBtn.setOnAction(
+                    e -> {
+                        hideOpenPopup();
+                        MainMenuController.openOnExercises();
+                        ScreenManager.switchTo(
+                                ResourcePaths.FXML_MAIN_MENU, "SoundLab - Exercises");
+                    });
         }
     }
 
     private void setupSynthDropdown() {
-        synthPopup = createCustomPopup(
-            new String[]{"Acoustic Grand Piano", "Organ", "Synth Lead"},
-            new Runnable[]{
-                () -> { ScreenManager.switchTo("piano.fxml", "SoundLab - Acoustic Grand Piano"); },
-                () -> { ScreenManager.switchTo("organ.fxml", "SoundLab - 3-Manual Organ"); },
-                () -> {}
-            }
-        );
+        synthPopup =
+                createCustomPopup(
+                        new String[] {"Acoustic Grand Piano", "Organ", "Synth Lead"},
+                        new Runnable[] {
+                            () -> {
+                                ScreenManager.switchTo(
+                                        ResourcePaths.FXML_PIANO,
+                                        "SoundLab - Acoustic Grand Piano");
+                            },
+                            () -> {
+                                ScreenManager.switchTo(
+                                        ResourcePaths.FXML_ORGAN, "SoundLab - 3-Manual Organ");
+                            },
+                            () -> {}
+                        });
         synthPopup.setAutoHide(false);
-        if (synthMenuBtn != null) synthMenuBtn.setOnAction(e -> togglePopup(synthPopup, synthMenuBtn));
+        if (synthMenuBtn != null)
+            synthMenuBtn.setOnAction(e -> togglePopup(synthPopup, synthMenuBtn));
     }
 
     private void hideOpenPopup() {
@@ -196,11 +237,10 @@ public class SynthLeadController {
 
         VBox contentBox = new VBox(2.0);
         contentBox.setStyle(
-            "-fx-background-color: #3b3542; " +
-            "-fx-border-color: #2b2633; " +
-            "-fx-border-width: 3px; " +
-            "-fx-padding: 6px;"
-        );
+                "-fx-background-color: #3b3542; "
+                        + "-fx-border-color: #2b2633; "
+                        + "-fx-border-width: 3px; "
+                        + "-fx-padding: 6px;");
 
         for (int i = 0; i < options.length; i++) {
             final String text = options[i];
@@ -210,30 +250,31 @@ public class SynthLeadController {
             optLabel.setMaxWidth(Double.MAX_VALUE);
 
             String idleStyle =
-                "-fx-background-color: #3b3542; " +
-                "-fx-text-fill: #bfa1db; " +
-                "-fx-font-family: 'Super Mario World Text Box'; " +
-                "-fx-font-size: 18px; " +
-                "-fx-padding: 8px 12px; " +
-                "-fx-cursor: hand;";
+                    "-fx-background-color: #3b3542; "
+                            + "-fx-text-fill: #bfa1db; "
+                            + "-fx-font-family: 'Super Mario World Text Box'; "
+                            + "-fx-font-size: 18px; "
+                            + "-fx-padding: 8px 12px; "
+                            + "-fx-cursor: hand;";
 
             String hoverStyle =
-                "-fx-background-color: #bfa1db; " +
-                "-fx-text-fill: #1a1523; " +
-                "-fx-font-family: 'Super Mario World Text Box'; " +
-                "-fx-font-size: 18px; " +
-                "-fx-padding: 8px 12px; " +
-                "-fx-cursor: hand;";
+                    "-fx-background-color: #bfa1db; "
+                            + "-fx-text-fill: #1a1523; "
+                            + "-fx-font-family: 'Super Mario World Text Box'; "
+                            + "-fx-font-size: 18px; "
+                            + "-fx-padding: 8px 12px; "
+                            + "-fx-cursor: hand;";
 
             optLabel.setStyle(idleStyle);
             optLabel.setOnMouseEntered(ev -> optLabel.setStyle(hoverStyle));
             optLabel.setOnMouseExited(ev -> optLabel.setStyle(idleStyle));
 
-            optLabel.setOnMouseClicked(ev -> {
-                popup.hide();
-                currentOpenPopup = null;
-                action.run();
-            });
+            optLabel.setOnMouseClicked(
+                    ev -> {
+                        popup.hide();
+                        currentOpenPopup = null;
+                        action.run();
+                    });
 
             contentBox.getChildren().add(optLabel);
         }
@@ -251,10 +292,9 @@ public class SynthLeadController {
             currentOpenPopup = null;
         } else {
             popup.show(
-                owner,
-                owner.localToScreen(0, owner.getHeight()).getX(),
-                owner.localToScreen(0, owner.getHeight()).getY() + 3
-            );
+                    owner,
+                    owner.localToScreen(0, owner.getHeight()).getX(),
+                    owner.localToScreen(0, owner.getHeight()).getY() + 3);
             currentOpenPopup = popup;
         }
     }
@@ -298,8 +338,10 @@ public class SynthLeadController {
             whiteKey.setPrefSize(WHITE_KEY_W, WHITE_KEY_H);
             whiteKey.setMinSize(WHITE_KEY_W, WHITE_KEY_H);
             whiteKey.setMaxSize(WHITE_KEY_W, WHITE_KEY_H);
-            String idleStyle = "-fx-background-color: #e6dff0; -fx-text-fill: #3b3542; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 13px; -fx-padding: 0 0 14 0; -fx-border-color: #2b2633; -fx-border-width: 2px; -fx-cursor: hand;";
-            String activeStyle = "-fx-background-color: #bfa1db; -fx-text-fill: #1a1523; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 13px; -fx-padding: 0 0 14 0; -fx-border-color: #2b2633; -fx-border-width: 2px; -fx-cursor: hand;";
+            String idleStyle =
+                    "-fx-background-color: #e6dff0; -fx-text-fill: #3b3542; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 13px; -fx-padding: 0 0 14 0; -fx-border-color: #2b2633; -fx-border-width: 2px; -fx-cursor: hand;";
+            String activeStyle =
+                    "-fx-background-color: #bfa1db; -fx-text-fill: #1a1523; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 13px; -fx-padding: 0 0 14 0; -fx-border-color: #2b2633; -fx-border-width: 2px; -fx-cursor: hand;";
             registerKey(finalNoteName, finalMidiNote, whiteKey, idleStyle, activeStyle);
 
             whiteRow.getChildren().add(whiteKey);
@@ -324,11 +366,14 @@ public class SynthLeadController {
                 blackKey.setPrefSize(BLACK_KEY_W, BLACK_KEY_H);
                 blackKey.setMinSize(BLACK_KEY_W, BLACK_KEY_H);
                 blackKey.setMaxSize(BLACK_KEY_W, BLACK_KEY_H);
-                String idleStyle = "-fx-background-color: #2b2633; -fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 11px; -fx-padding: 0 0 10 0; -fx-border-color: #1a1523; -fx-border-width: 2px; -fx-cursor: hand;";
-                String activeStyle = "-fx-background-color: #4b4459; -fx-text-fill: white; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 11px; -fx-padding: 0 0 10 0; -fx-border-color: #bfa1db; -fx-border-width: 2px; -fx-cursor: hand;";
+                String idleStyle =
+                        "-fx-background-color: #2b2633; -fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 11px; -fx-padding: 0 0 10 0; -fx-border-color: #1a1523; -fx-border-width: 2px; -fx-cursor: hand;";
+                String activeStyle =
+                        "-fx-background-color: #4b4459; -fx-text-fill: white; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 11px; -fx-padding: 0 0 10 0; -fx-border-color: #bfa1db; -fx-border-width: 2px; -fx-cursor: hand;";
                 registerKey(finalNoteName, finalMidiNote, blackKey, idleStyle, activeStyle);
 
-                double xPos = (whiteIndexInKeyboard + 1) * (WHITE_KEY_W + 2.0) - (BLACK_KEY_W / 2.0);
+                double xPos =
+                        (whiteIndexInKeyboard + 1) * (WHITE_KEY_W + 2.0) - (BLACK_KEY_W / 2.0);
                 blackKey.setLayoutX(xPos);
                 blackKey.setLayoutY(0);
 
@@ -348,7 +393,8 @@ public class SynthLeadController {
         container.getChildren().add(keyboardWrapper);
     }
 
-    private void registerKey(String noteName, int midiNote, Button key, String idleStyle, String activeStyle) {
+    private void registerKey(
+            String noteName, int midiNote, Button key, String idleStyle, String activeStyle) {
         key.getProperties().put("idleStyle", idleStyle);
         key.getProperties().put("activeStyle", activeStyle);
         key.getProperties().put("noteName", noteName);
@@ -405,43 +451,53 @@ public class SynthLeadController {
             return;
         }
         StringBuilder names = new StringBuilder();
-        heldNotes.values().stream().distinct().sorted().forEach(n -> {
-            Button key = keyButtons.get(n);
-            if (key != null) names.append(" ").append(key.getProperties().get("noteName"));
-        });
+        heldNotes.values().stream()
+                .distinct()
+                .sorted()
+                .forEach(
+                        n -> {
+                            Button key = keyButtons.get(n);
+                            if (key != null)
+                                names.append(" ").append(key.getProperties().get("noteName"));
+                        });
         activeNoteLabel.setText("[ LEAD :" + names + " ]");
     }
 
     private void setKeyVisual(int midiNote, boolean pressed) {
         Button key = keyButtons.get(midiNote);
-        if (key != null) key.setStyle((String) key.getProperties().get(pressed ? "activeStyle" : "idleStyle"));
+        if (key != null)
+            key.setStyle((String) key.getProperties().get(pressed ? "activeStyle" : "idleStyle"));
     }
 
     private void setupToggleGroup(ToggleButton... toggles) {
         for (ToggleButton t : toggles) {
             if (t == null) continue;
-            t.setOnAction(e -> {
-                for (ToggleButton other : toggles) {
-                    if (other != t && other != null) {
-                        other.setSelected(false);
-                    }
-                }
-                if (!t.isSelected()) {
-                    t.setSelected(true);
-                }
-            });
+            t.setOnAction(
+                    e -> {
+                        for (ToggleButton other : toggles) {
+                            if (other != t && other != null) {
+                                other.setSelected(false);
+                            }
+                        }
+                        if (!t.isSelected()) {
+                            t.setSelected(true);
+                        }
+                    });
         }
     }
 
     private void setupToggleStyling(ToggleButton toggle) {
         if (toggle == null) return;
-        Runnable updateStyle = () -> {
-            if (toggle.isSelected()) {
-                toggle.setStyle("-fx-background-color: #bfa1db; -fx-text-fill: #2b2633; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 15px; -fx-font-weight: bold; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;");
-            } else {
-                toggle.setStyle("-fx-background-color: #4b4459; -fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 15px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;");
-            }
-        };
+        Runnable updateStyle =
+                () -> {
+                    if (toggle.isSelected()) {
+                        toggle.setStyle(
+                                "-fx-background-color: #bfa1db; -fx-text-fill: #2b2633; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 15px; -fx-font-weight: bold; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;");
+                    } else {
+                        toggle.setStyle(
+                                "-fx-background-color: #4b4459; -fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 15px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;");
+                    }
+                };
         updateStyle.run();
         toggle.selectedProperty().addListener((obs, oldVal, newVal) -> updateStyle.run());
     }

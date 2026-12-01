@@ -16,7 +16,22 @@ fi
 set_java_version() {
     local java_version=$1
 
-    export JAVA_HOME="/usr/lib/jvm/openjdk${java_version}"
+    local void_path="/usr/lib/jvm/openjdk${java_version}"
+    local arch_path="/usr/lib/jvm/java-${java_version}-openjdk"
+    local ubuntu_path="/usr/lib/jvm/java-${java_version}-openjdk-amd64"
+
+    if [ -e "$void_path" ]; then
+        export JAVA_HOME="$void_path"
+    elif [ -e "$arch_path" ]; then
+        export JAVA_HOME="$arch_path"
+    elif [ -e "$ubuntu_path" ]; then
+        export JAVA_HOME="$ubuntu_path"
+    else
+        printf "ERROR: Failed to set JAVA_HOME\n"
+        exit 1
+    fi
+
+    #export JAVA_HOME="/usr/lib/jvm/openjdk${java_version}"
     export PATH="$JAVA_HOME/bin:$PATH"
 }
 
