@@ -1,3 +1,5 @@
+package org.ssd.project.logic;
+
 import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.event.EventHandler;
@@ -171,7 +173,7 @@ public class OrganController {
 
         if (backButton != null) {
             backButton.setOnMouseClicked(e -> {
-                ScreenManager.switchTo("main_menu.fxml", "SoundLab - Main Menu");
+                ScreenManager.switchTo(ResourcePaths.FXML_MAIN_MENU, "SoundLab - Main Menu");
             });
         }
 
@@ -226,7 +228,7 @@ public class OrganController {
         if (dashboardBtn != null) {
             dashboardBtn.setOnAction(e -> {
                 hideOpenPopup();
-                ScreenManager.switchTo("dashboard.fxml", "SoundLab - Learning Dashboard");
+                ScreenManager.switchTo(ResourcePaths.FXML_DASHBOARD, "SoundLab - Learning Dashboard");
             });
         }
 
@@ -234,7 +236,7 @@ public class OrganController {
             exercisesBtn.setOnAction(e -> {
                 hideOpenPopup();
                 MainMenuController.openOnExercises();
-                ScreenManager.switchTo("main_menu.fxml", "SoundLab - Exercises");
+                ScreenManager.switchTo(ResourcePaths.FXML_MAIN_MENU, "SoundLab - Exercises");
             });
         }
     }
@@ -243,9 +245,9 @@ public class OrganController {
         synthPopup = createCustomPopup(
             new String[]{"Acoustic Grand Piano", "Organ", "Synth Lead"},
             new Runnable[]{
-                () -> { ScreenManager.switchTo("piano.fxml", "SoundLab - Acoustic Grand Piano"); },
+                () -> { ScreenManager.switchTo(ResourcePaths.FXML_PIANO, "SoundLab - Acoustic Grand Piano"); },
                 () -> {},
-                () -> { ScreenManager.switchTo("synth_lead.fxml", "SoundLab - Synth Lead"); }
+                () -> { ScreenManager.switchTo(ResourcePaths.FXML_SYNTH_LEAD, "SoundLab - Synth Lead"); }
             }
         );
         synthPopup.setAutoHide(false);

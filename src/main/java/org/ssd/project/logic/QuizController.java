@@ -1,3 +1,5 @@
+package org.ssd.project.logic;
+
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -23,10 +25,10 @@ public class QuizController {
     @FXML
     public void initialize() {
         startBtn.setStyle(BUTTON_STYLE);
-        startBtn.setOnAction(e -> ScreenManager.switchTo("exercises.fxml", "SoundLab - Exercises"));
+        startBtn.setOnAction(e -> ScreenManager.switchTo(ResourcePaths.FXML_EXERCISES, "SoundLab - Exercises"));
         backButton.setOnMouseClicked(e -> {
             MainMenuController.openOnExercises();
-            ScreenManager.switchTo("main_menu.fxml", "SoundLab - Exercises");
+            ScreenManager.switchTo(ResourcePaths.FXML_MAIN_MENU, "SoundLab - Exercises");
         });
         showResults();
     }

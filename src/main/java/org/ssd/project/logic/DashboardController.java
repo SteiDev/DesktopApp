@@ -1,3 +1,5 @@
+package org.ssd.project.logic;
+
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -42,7 +44,7 @@ public class DashboardController {
         if (backButton != null) {
             backButton.setOnMouseClicked(event -> {
                 hideOpenPopup();
-                ScreenManager.switchTo("main_menu.fxml", "SoundLab - Main Menu");
+                ScreenManager.switchTo(ResourcePaths.FXML_MAIN_MENU, "SoundLab - Main Menu");
             });
         }
     }
@@ -52,14 +54,14 @@ public class DashboardController {
             exercisesBtn.setOnAction(e -> {
                 hideOpenPopup();
                 // Replace "exercises.fxml" with your actual exercises FXML filename if named differently
-                MainMenuController.openOnExercises(); ScreenManager.switchTo("main_menu.fxml", "SoundLab - Exercises");
+                MainMenuController.openOnExercises(); ScreenManager.switchTo(ResourcePaths.FXML_MAIN_MENU, "SoundLab - Exercises");
             });
         }
 
         if (dashboardBtn != null) {
             dashboardBtn.setOnAction(e -> {
                 hideOpenPopup();
-                ScreenManager.switchTo("dashboard.fxml", "SoundLab - Learning Dashboard");
+                ScreenManager.switchTo(ResourcePaths.FXML_DASHBOARD, "SoundLab - Learning Dashboard");
             });
         }
     }
@@ -68,9 +70,9 @@ public class DashboardController {
         synthPopup = createCustomPopup(
             new String[]{"Acoustic Grand Piano", "Organ", "Synth Lead"},
             new Runnable[]{
-                () -> ScreenManager.switchTo("piano.fxml", "SoundLab - Acoustic Grand Piano"),
-                () -> ScreenManager.switchTo("organ.fxml", "SoundLab - 3-Manual Organ"),
-                () -> ScreenManager.switchTo("synth_lead.fxml", "SoundLab - Synth Lead")
+                () -> ScreenManager.switchTo(ResourcePaths.FXML_PIANO, "SoundLab - Acoustic Grand Piano"),
+                () -> ScreenManager.switchTo(ResourcePaths.FXML_ORGAN, "SoundLab - 3-Manual Organ"),
+                () -> ScreenManager.switchTo(ResourcePaths.FXML_SYNTH_LEAD, "SoundLab - Synth Lead")
             }
         );
 

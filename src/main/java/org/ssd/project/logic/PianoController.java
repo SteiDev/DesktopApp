@@ -1,3 +1,5 @@
+package org.ssd.project.logic;
+
 import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
@@ -12,6 +14,7 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Popup;
+import org.ssd.project.logic.LaptopKeyboard;
 
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -103,7 +106,7 @@ public class PianoController {
 
         if (backButton != null) {
             backButton.setOnMouseClicked(e -> {
-                ScreenManager.switchTo("main_menu.fxml", "SoundLab - Main Menu");
+                ScreenManager.switchTo(ResourcePaths.FXML_MAIN_MENU, "SoundLab - Main Menu");
             });
         }
 
@@ -127,8 +130,8 @@ public class PianoController {
             new String[]{"Acoustic Grand Piano", "Organ", "Synth Lead"},
             new Runnable[]{
                 () -> {},
-                () -> { ScreenManager.switchTo("organ.fxml", "SoundLab - 3-Manual Organ"); },
-                () -> { ScreenManager.switchTo("synth_lead.fxml", "SoundLab - Synth Lead"); }
+                () -> { ScreenManager.switchTo(ResourcePaths.FXML_ORGAN, "SoundLab - 3-Manual Organ"); },
+                () -> { ScreenManager.switchTo(ResourcePaths.FXML_SYNTH_LEAD, "SoundLab - Synth Lead"); }
             }
         );
 
@@ -141,7 +144,7 @@ public class PianoController {
                     currentOpenPopup.hide();
                     currentOpenPopup = null;
                 }
-                ScreenManager.switchTo("dashboard.fxml", "SoundLab - Learning Dashboard");
+                ScreenManager.switchTo(ResourcePaths.FXML_DASHBOARD, "SoundLab - Learning Dashboard");
             });
         }
 
@@ -152,7 +155,7 @@ public class PianoController {
                     currentOpenPopup = null;
                 }
                 MainMenuController.openOnExercises();
-                ScreenManager.switchTo("main_menu.fxml", "SoundLab - Exercises");
+                ScreenManager.switchTo(ResourcePaths.FXML_MAIN_MENU, "SoundLab - Exercises");
             });
         }
     }

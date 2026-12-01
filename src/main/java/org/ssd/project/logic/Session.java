@@ -1,3 +1,5 @@
+package org.ssd.project.logic;
+
 import java.util.Set;
 
 /** Who is using the app right now, and which screens they may open. */
@@ -5,7 +7,7 @@ public final class Session {
 
     /** Screens that need an account. Guests keep the synthesizers, login and the main menu. */
     private static final Set<String> ACCOUNT_ONLY =
-        Set.of("quiz.fxml", "exercises.fxml", "dashboard.fxml", "account.fxml");
+        Set.of(ResourcePaths.FXML_QUIZ, ResourcePaths.FXML_EXERCISES, ResourcePaths.FXML_DASHBOARD, ResourcePaths.FXML_ACCOUNT);
 
     private static boolean guest = false;
 

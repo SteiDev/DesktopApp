@@ -1,3 +1,5 @@
+package org.ssd.project.logic;
+
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
@@ -41,7 +43,7 @@ public class ScreenManager {
             }
 
             Parent root = FXMLLoader.load(resourceUrl);
-            if ("login.fxml".equals(fxmlFileName)) {
+            if (ResourcePaths.FXML_LOGIN.equals(fxmlFileName)) {
                 setUpGuestEntry(root);
             }
             if (primaryStage.getScene() == null) {
@@ -68,7 +70,7 @@ public class ScreenManager {
         }
         guestOption.setOnMouseClicked(e -> {
             Session.startGuest();
-            switchTo("main_menu.fxml", "SoundLab - Main Menu (Guest)");
+            switchTo(ResourcePaths.FXML_MAIN_MENU, "SoundLab - Main Menu (Guest)");
         });
     }
 
@@ -84,7 +86,7 @@ public class ScreenManager {
 
         if (alert.showAndWait().orElse(stay) == signIn) {
             Session.endGuest();
-            switchTo("login.fxml", "SoundLab - Login");
+            switchTo(ResourcePaths.FXML_LOGIN, "SoundLab - Login");
         }
     }
 }

@@ -1,3 +1,5 @@
+package org.ssd.project.logic;
+
 import javafx.beans.value.ChangeListener;
 import javafx.event.EventHandler;
 import javafx.scene.Node;

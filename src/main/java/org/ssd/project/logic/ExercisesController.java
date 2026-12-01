@@ -1,3 +1,5 @@
+package org.ssd.project.logic;
+
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -104,7 +106,7 @@ public class ExercisesController {
             backButton.setOnMouseClicked(e -> {
                 hideOpenPopup();
                 closeMidi();
-                ScreenManager.switchTo("main_menu.fxml", "SoundLab - Main Menu");
+                ScreenManager.switchTo(ResourcePaths.FXML_MAIN_MENU, "SoundLab - Main Menu");
             });
         }
 
@@ -316,9 +318,9 @@ public class ExercisesController {
         synthPopup = createCustomPopup(
             new String[]{"Acoustic Grand Piano", "Organ", "Synth Lead"},
             new Runnable[]{
-                () -> { closeMidi(); ScreenManager.switchTo("piano.fxml", "SoundLab - Acoustic Grand Piano"); },
-                () -> { closeMidi(); ScreenManager.switchTo("organ.fxml", "SoundLab - 3-Manual Organ"); },
-                () -> { closeMidi(); ScreenManager.switchTo("synth_lead.fxml", "SoundLab - Synth Lead"); }
+                () -> { closeMidi(); ScreenManager.switchTo(ResourcePaths.FXML_PIANO, "SoundLab - Acoustic Grand Piano"); },
+                () -> { closeMidi(); ScreenManager.switchTo(ResourcePaths.FXML_ORGAN, "SoundLab - 3-Manual Organ"); },
+                () -> { closeMidi(); ScreenManager.switchTo(ResourcePaths.FXML_SYNTH_LEAD, "SoundLab - Synth Lead"); }
             }
         );
         synthPopup.setAutoHide(false);
@@ -334,7 +336,7 @@ public class ExercisesController {
                 hideOpenPopup();
                 closeMidi();
                 MainMenuController.openOnExercises();
-                ScreenManager.switchTo("main_menu.fxml", "SoundLab - Exercises");
+                ScreenManager.switchTo(ResourcePaths.FXML_MAIN_MENU, "SoundLab - Exercises");
             });
         }
 
@@ -342,7 +344,7 @@ public class ExercisesController {
             dashboardBtn.setOnAction(e -> {
                 hideOpenPopup();
                 closeMidi();
-                ScreenManager.switchTo("dashboard.fxml", "SoundLab - Learning Dashboard");
+                ScreenManager.switchTo(ResourcePaths.FXML_DASHBOARD, "SoundLab - Learning Dashboard");
             });
         }
     }

@@ -1,3 +1,5 @@
+package org.ssd.project.logic;
+
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -50,14 +52,14 @@ public class AccountController {
         // Wire up back button to main menu
         if (backButton != null) {
             backButton.setOnMouseClicked(event -> {
-                ScreenManager.switchTo("main_menu.fxml", "SoundLab - Main Menu");
+                ScreenManager.switchTo(ResourcePaths.FXML_MAIN_MENU, "SoundLab - Main Menu");
             });
         }
 
         // Wire up logout button to login screen
         if (logoutButton != null) {
             logoutButton.setOnAction(event -> {
-                ScreenManager.switchTo("login.fxml", "SoundLab - Login");
+                ScreenManager.switchTo(ResourcePaths.FXML_LOGIN, "SoundLab - Login");
             });
         }
 
@@ -80,7 +82,7 @@ public class AccountController {
         // Confirm deletion and return to login
         if (confirmDeleteButton != null) {
             confirmDeleteButton.setOnAction(event -> {
-                ScreenManager.switchTo("login.fxml", "SoundLab - Login");
+                ScreenManager.switchTo(ResourcePaths.FXML_LOGIN, "SoundLab - Login");
             });
         }
     }

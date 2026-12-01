@@ -1,3 +1,5 @@
+package org.ssd.project.logic;
+
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -56,33 +58,33 @@ public class MainMenuController {
         }
 
         if (pianoOption != null) {
-            pianoOption.setOnMouseClicked(e -> ScreenManager.switchTo("piano.fxml", "SoundLab - Acoustic Grand Piano"));
+            pianoOption.setOnMouseClicked(e -> ScreenManager.switchTo(ResourcePaths.FXML_PIANO, "SoundLab - Acoustic Grand Piano"));
         }
         if (organOption != null) {
-            organOption.setOnMouseClicked(e -> ScreenManager.switchTo("organ.fxml", "SoundLab - 3-Manual Organ"));
+            organOption.setOnMouseClicked(e -> ScreenManager.switchTo(ResourcePaths.FXML_ORGAN, "SoundLab - 3-Manual Organ"));
         }
         if (leadOption != null) {
-            leadOption.setOnMouseClicked(e -> ScreenManager.switchTo("synth_lead.fxml", "SoundLab - Synth Lead"));
+            leadOption.setOnMouseClicked(e -> ScreenManager.switchTo(ResourcePaths.FXML_SYNTH_LEAD, "SoundLab - Synth Lead"));
         }
 
         if (startQuizOption != null) {
-            startQuizOption.setOnMouseClicked(e -> ScreenManager.switchTo("exercises.fxml", "SoundLab - Exercises"));
+            startQuizOption.setOnMouseClicked(e -> ScreenManager.switchTo(ResourcePaths.FXML_EXERCISES, "SoundLab - Exercises"));
         }
         if (reviewQuizOption != null) {
-            reviewQuizOption.setOnMouseClicked(e -> ScreenManager.switchTo("quiz.fxml", "SoundLab - Exercises"));
+            reviewQuizOption.setOnMouseClicked(e -> ScreenManager.switchTo(ResourcePaths.FXML_QUIZ, "SoundLab - Exercises"));
         }
 
         if (openDashboardOption != null) {
-            openDashboardOption.setOnMouseClicked(e -> ScreenManager.switchTo("dashboard.fxml", "SoundLab - Learning Dashboard"));
+            openDashboardOption.setOnMouseClicked(e -> ScreenManager.switchTo(ResourcePaths.FXML_DASHBOARD, "SoundLab - Learning Dashboard"));
         }
 
         if (profileButton != null) {
-            profileButton.setOnMouseClicked(e -> ScreenManager.switchTo("account.fxml", "SoundLab - User Account"));
+            profileButton.setOnMouseClicked(e -> ScreenManager.switchTo(ResourcePaths.FXML_ACCOUNT, "SoundLab - User Account"));
         }
         if (logoutButton != null) {
             logoutButton.setOnAction(e -> {
                 Session.endGuest();
-                ScreenManager.switchTo("login.fxml", "SoundLab - Login");
+                ScreenManager.switchTo(ResourcePaths.FXML_LOGIN, "SoundLab - Login");
             });
         }
     }

@@ -1,3 +1,5 @@
+package org.ssd.project.logic;
+
 import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
@@ -12,6 +14,7 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Popup;
+import org.ssd.project.logic.LaptopKeyboard;
 
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -112,7 +115,7 @@ public class SynthLeadController {
 
         if (backButton != null) {
             backButton.setOnMouseClicked(e -> {
-                ScreenManager.switchTo("main_menu.fxml", "SoundLab - Main Menu");
+                ScreenManager.switchTo(ResourcePaths.FXML_MAIN_MENU, "SoundLab - Main Menu");
             });
         }
 
@@ -157,7 +160,7 @@ public class SynthLeadController {
         if (dashboardBtn != null) {
             dashboardBtn.setOnAction(e -> {
                 hideOpenPopup();
-                ScreenManager.switchTo("dashboard.fxml", "SoundLab - Learning Dashboard");
+                ScreenManager.switchTo(ResourcePaths.FXML_DASHBOARD, "SoundLab - Learning Dashboard");
             });
         }
 
@@ -165,7 +168,7 @@ public class SynthLeadController {
             quizBtn.setOnAction(e -> {
                 hideOpenPopup();
                 MainMenuController.openOnExercises();
-                ScreenManager.switchTo("main_menu.fxml", "SoundLab - Exercises");
+                ScreenManager.switchTo(ResourcePaths.FXML_MAIN_MENU, "SoundLab - Exercises");
             });
         }
     }
@@ -174,8 +177,8 @@ public class SynthLeadController {
         synthPopup = createCustomPopup(
             new String[]{"Acoustic Grand Piano", "Organ", "Synth Lead"},
             new Runnable[]{
-                () -> { ScreenManager.switchTo("piano.fxml", "SoundLab - Acoustic Grand Piano"); },
-                () -> { ScreenManager.switchTo("organ.fxml", "SoundLab - 3-Manual Organ"); },
+                () -> { ScreenManager.switchTo(ResourcePaths.FXML_PIANO, "SoundLab - Acoustic Grand Piano"); },
+                () -> { ScreenManager.switchTo(ResourcePaths.FXML_ORGAN, "SoundLab - 3-Manual Organ"); },
                 () -> {}
             }
         );
