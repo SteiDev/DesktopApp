@@ -1,27 +1,19 @@
 package org.ssd.project.logic;
 
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Random;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
-import javafx.concurrent.Task;
+import java.util.Map;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.stage.Popup;
-import javax.sound.midi.MidiChannel;
-import javax.sound.midi.MidiSystem;
-import javax.sound.midi.Synthesizer;
 
 public class ExercisesController {
 
@@ -32,90 +24,78 @@ public class ExercisesController {
 
     @FXML private ToggleButton noteModeToggle;
     @FXML private ToggleButton intervalModeToggle;
+    @FXML private ToggleButton directionModeToggle;
     @FXML private ToggleButton chordModeToggle;
+    @FXML private ToggleButton seventhModeToggle;
+    @FXML private ToggleButton pianoModeToggle;
+    @FXML private ToggleButton scaleModeToggle;
 
     @FXML private Label scoreLabel;
     @FXML private Label questionLabel;
     @FXML private Label promptLabel;
     @FXML private Label feedbackLabel;
+
     @FXML private Button playBtn;
     @FXML private Button nextBtn;
+
     @FXML private Button answer1Btn;
     @FXML private Button answer2Btn;
     @FXML private Button answer3Btn;
     @FXML private Button answer4Btn;
 
-    private enum Mode {
-        NOTES,
-        INTERVALS,
-        CHORDS
-    }
+    @FXML private HBox pianoKeysBox;
 
     private static final int TOTAL_QUESTIONS = 10;
-    private static final String[] NOTE_NAMES = {
-        "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"
-    };
-    private static final String[] INTERVAL_NAMES = {
-        "Minor 2nd", "Major 2nd", "Minor 3rd", "Major 3rd", "Perfect 4th", "Tritone",
-        "Perfect 5th", "Minor 6th", "Major 6th", "Minor 7th", "Major 7th", "Octave"
-    };
-    private static final String[] CHORD_NAMES = {"Major", "Minor", "Diminished", "Augmented"};
-    private static final int[][] CHORD_INTERVALS = {{0, 4, 7}, {0, 3, 7}, {0, 3, 6}, {0, 4, 8}};
 
-    private final Random random = new Random();
-    private final ScheduledExecutorService player =
-            Executors.newSingleThreadScheduledExecutor(
-                    task -> {
-                        Thread thread = new Thread(task);
-                        thread.setDaemon(true);
-                        return thread;
-                    });
-    private final List<ScheduledFuture<?>> scheduled = new ArrayList<>();
+    private static final String WHITE_KEY_STYLE =
+            "-fx-background-color: #e6dff0; -fx-border-color: #2b2633; -fx-border-width: 2px;";
+    private static final String BLACK_KEY_STYLE =
+            "-fx-background-color: #2b2633; -fx-border-color: #1a1523; -fx-border-width: 2px;";
+    private static final String LIT_KEY_STYLE =
+            "-fx-background-color: #bfa1db; -fx-border-color: #6a3fa0; -fx-border-width: 3px;";
 
-    private Synthesizer midiSynth;
-    private volatile MidiChannel channel;
-    private Popup synthPopup;
-    private Popup currentOpenPopup = null;
+    private final Map<ToggleButton, QuizTopic> topicByToggle = new LinkedHashMap<>();
+    private QuizTopic selectedTopic = QuizTopic.NOTES;
+
     private Button[] answerButtons;
+    private ExerciseSession session;
+    private Question currentQuestion;
 
-    private Mode mode = Mode.NOTES;
-    private int questionIndex;
-    private int correctCount;
-    private boolean answered;
-    private boolean sessionFinished;
-    private int[] currentNotes;
-    private String correctAnswer;
+    private Popup synthPopup;
+    private Popup currentOpenPopup;
+
+    private static QuizTopic pendingTopic;
+
+    public static void preselect(QuizTopic topic) {
+        pendingTopic = topic;
+    }
 
     @FXML
     public void initialize() {
         answerButtons = new Button[] {answer1Btn, answer2Btn, answer3Btn, answer4Btn};
 
-        Task<Void> initTask =
-                new Task<Void>() {
-                    @Override
-                    protected Void call() throws Exception {
-                        initMidi();
-                        return null;
-                    }
-                };
-        initTask.setOnSucceeded(e -> playCurrent());
-        new Thread(initTask).start();
-
         setupSynthDropdown();
         setupDirectNavButtons();
         setupModeToggles();
 
-        for (Button answerButton : answerButtons) {
-            answerButton.setOnAction(e -> submitAnswer(answerButton));
+        for (int i = 0; i < answerButtons.length; i++) {
+            final int choice = i;
+            answerButtons[i].setOnAction(e -> submitAnswer(choice));
         }
-        playBtn.setOnAction(e -> playCurrent());
+
+        playBtn.setOnAction(
+                e -> {
+                    if (session != null && currentQuestion != null && !session.isFinished()) {
+                        session.play();
+                    }
+                });
+
         nextBtn.setOnAction(e -> goNext());
 
         if (backButton != null) {
             backButton.setOnMouseClicked(
                     e -> {
                         hideOpenPopup();
-                        closeMidi();
                         ScreenManager.switchTo(
                                 ResourcePaths.FXML_MAIN_MENU, "SoundLab - Main Menu");
                     });
@@ -124,167 +104,195 @@ public class ExercisesController {
         startSession();
     }
 
-    private void setupModeToggles() {
-        ToggleGroup modeGroup = new ToggleGroup();
-        for (ToggleButton toggle :
-                new ToggleButton[] {noteModeToggle, intervalModeToggle, chordModeToggle}) {
-            toggle.setToggleGroup(modeGroup);
-            setupToggleStyling(toggle);
-        }
-        modeGroup
-                .selectedToggleProperty()
-                .addListener(
-                        (obs, oldVal, newVal) -> {
-                            if (newVal == null) {
-                                if (oldVal != null) oldVal.setSelected(true);
-                                return;
-                            }
-                            if (newVal == intervalModeToggle) {
-                                mode = Mode.INTERVALS;
-                            } else if (newVal == chordModeToggle) {
-                                mode = Mode.CHORDS;
-                            } else {
-                                mode = Mode.NOTES;
-                            }
-                            startSession();
-                        });
-    }
-
     private void startSession() {
-        questionIndex = 0;
-        correctCount = 0;
-        sessionFinished = false;
+        session = new ExerciseSession(selectedTopic, TOTAL_QUESTIONS);
+        currentQuestion = null;
+
         playBtn.setDisable(false);
-        generateQuestion();
+        nextBtn.setDisable(true);
+        nextBtn.setText("NEXT");
+
+        showNextQuestion();
     }
 
-    private void generateQuestion() {
-        answered = false;
-        List<String> options;
+    private void showNextQuestion() {
+        currentQuestion = session.next();
 
-        if (mode == Mode.INTERVALS) {
-            int semitones = 1 + random.nextInt(12);
-            int root = 55 + random.nextInt(13);
-            currentNotes = new int[] {root, root + semitones};
-            correctAnswer = INTERVAL_NAMES[semitones - 1];
-            options = buildOptions(INTERVAL_NAMES, correctAnswer);
-            promptLabel.setText("WHICH INTERVAL DO YOU HEAR?");
-        } else if (mode == Mode.CHORDS) {
-            int quality = random.nextInt(CHORD_NAMES.length);
-            int root = 48 + random.nextInt(12);
-            currentNotes = new int[CHORD_INTERVALS[quality].length];
-            for (int i = 0; i < currentNotes.length; i++) {
-                currentNotes[i] = root + CHORD_INTERVALS[quality][i];
-            }
-            correctAnswer = CHORD_NAMES[quality];
-            options = buildOptions(CHORD_NAMES, correctAnswer);
-            promptLabel.setText("WHICH CHORD DO YOU HEAR?");
-        } else {
-            int pitchClass = random.nextInt(12);
-            currentNotes = new int[] {48 + (12 * random.nextInt(3)) + pitchClass};
-            correctAnswer = NOTE_NAMES[pitchClass];
-            options = buildOptions(NOTE_NAMES, correctAnswer);
-            promptLabel.setText("WHICH NOTE DO YOU HEAR?");
+        if (currentQuestion == null) {
+            showSummary(session.correctCount(), session.length());
+            return;
         }
 
+        resetAnswerButtons();
+
+        promptLabel.setText(currentQuestion.prompt());
+        questionLabel.setText("QUESTION " + session.questionNumber() + " / " + session.length());
+
+        List<String> options = currentQuestion.options();
         for (int i = 0; i < answerButtons.length; i++) {
-            answerButtons[i].setText(options.get(i));
-            answerButtons[i].setDisable(false);
-            styleAnswer(answerButtons[i], "idle");
+            if (i < options.size()) {
+                answerButtons[i].setText(options.get(i));
+                answerButtons[i].setDisable(false);
+                styleAnswer(answerButtons[i], "idle");
+            } else {
+                answerButtons[i].setText("");
+                answerButtons[i].setDisable(true);
+            }
         }
-        questionLabel.setText("QUESTION " + (questionIndex + 1) + " / " + TOTAL_QUESTIONS);
+
         feedbackLabel.setText("");
         nextBtn.setDisable(true);
         nextBtn.setText("NEXT");
+
         updateScore();
-        playCurrent();
+        highlightPianoKeys(currentQuestion);
+        session.play();
     }
 
-    private List<String> buildOptions(String[] pool, String correct) {
-        List<String> others = new ArrayList<>(Arrays.asList(pool));
-        others.remove(correct);
-        Collections.shuffle(others, random);
-
-        List<String> options = new ArrayList<>();
-        options.add(correct);
-        options.addAll(others.subList(0, 3));
-        Collections.shuffle(options, random);
-        return options;
+    private void resetAnswerButtons() {
+        for (Button button : answerButtons) {
+            button.setDisable(false);
+            styleAnswer(button, "idle");
+        }
     }
 
-    private void submitAnswer(Button chosen) {
-        if (answered) return;
-        answered = true;
+    private void submitAnswer(int choice) {
+        if (session == null || currentQuestion == null || session.isFinished()) return;
+        if (choice >= currentQuestion.options().size()) return;
 
-        boolean correct = chosen.getText().equals(correctAnswer);
-        if (correct) correctCount++;
+        boolean correct = session.answer(choice);
+        int correctIndex = currentQuestion.correctIndex();
+        String correctAnswer = currentQuestion.options().get(correctIndex);
 
-        for (Button answerButton : answerButtons) {
-            if (answerButton.getText().equals(correctAnswer)) {
-                styleAnswer(answerButton, "correct");
-            } else if (answerButton == chosen) {
-                styleAnswer(answerButton, "wrong");
+        for (int i = 0; i < answerButtons.length; i++) {
+            answerButtons[i].setDisable(true);
+            if (i == correctIndex) {
+                styleAnswer(answerButtons[i], "correct");
+            } else if (i == choice && !correct) {
+                styleAnswer(answerButtons[i], "wrong");
             }
         }
 
         feedbackLabel.setText(
                 correct ? "CORRECT!" : "WRONG - IT WAS " + correctAnswer.toUpperCase());
-        nextBtn.setDisable(false);
-        nextBtn.setText(questionIndex + 1 >= TOTAL_QUESTIONS ? "FINISH" : "NEXT");
+
         updateScore();
+
+        if (session.isFinished()) {
+            showSummary(session.correctCount(), session.length());
+        } else {
+            nextBtn.setDisable(false);
+            nextBtn.setText("NEXT");
+        }
     }
 
     private void goNext() {
-        if (sessionFinished) {
+        if (session == null) return;
+        if (session.isFinished()) {
             startSession();
             return;
         }
-        if (questionIndex + 1 >= TOTAL_QUESTIONS) {
-            finishSession();
-            return;
-        }
-        questionIndex++;
-        generateQuestion();
+        showNextQuestion();
     }
 
-    private void finishSession() {
-        sessionFinished = true;
-        QuizTopic topic =
-                mode == Mode.INTERVALS
-                        ? QuizTopic.INTERVALS
-                        : mode == Mode.CHORDS ? QuizTopic.CHORDS : QuizTopic.NOTES;
-        QuizResultStore.save(
-                new QuizResultStore.Result(
-                        topic, correctCount, TOTAL_QUESTIONS, LocalDateTime.now()));
+    private void showSummary(int correct, int total) {
         questionLabel.setText("");
         promptLabel.setText("SESSION COMPLETE");
+
         feedbackLabel.setText(
                 String.format(
                         "FINAL SCORE: %d / %d  (%.0f%%)",
-                        correctCount, TOTAL_QUESTIONS, 100.0 * correctCount / TOTAL_QUESTIONS));
-        for (Button answerButton : answerButtons) {
-            answerButton.setText("");
-            answerButton.setDisable(true);
+                        correct, total, total == 0 ? 0 : 100.0 * correct / total));
+
+        for (Button button : answerButtons) {
+            button.setText("");
+            button.setDisable(true);
         }
+
+        if (pianoKeysBox != null) {
+            pianoKeysBox.setVisible(false);
+            pianoKeysBox.setManaged(false);
+        }
+
         playBtn.setDisable(true);
+        nextBtn.setDisable(false);
         nextBtn.setText("NEW SESSION");
+
+        updateScore();
     }
 
     private void updateScore() {
-        int answeredCount = questionIndex + (answered ? 1 : 0);
+        if (session == null) {
+            scoreLabel.setText("SCORE: 0 / 0   ACCURACY: --");
+            return;
+        }
+
+        int answeredCount =
+                session.isFinished() ? session.length() : Math.max(0, session.questionNumber() - 1);
+
+        if (currentQuestion != null && !session.isFinished() && !nextBtn.isDisabled()) {
+            answeredCount++;
+        }
+
+        int correct = session.correctCount();
+
         if (answeredCount == 0) {
             scoreLabel.setText("SCORE: 0 / 0   ACCURACY: --");
         } else {
             scoreLabel.setText(
                     String.format(
                             "SCORE: %d / %d   ACCURACY: %.0f%%",
-                            correctCount, answeredCount, 100.0 * correctCount / answeredCount));
+                            correct, answeredCount, 100.0 * correct / answeredCount));
+        }
+    }
+
+    private static boolean isBlackKey(int midi) {
+        return switch (midi % 12) {
+            case 1, 3, 6, 8, 10 -> true;
+            default -> false;
+        };
+    }
+
+    private void buildPianoStrip() {
+        if (pianoKeysBox == null) return;
+        pianoKeysBox.getChildren().clear();
+        for (int midi = 48; midi <= 77; midi++) {
+            boolean black = isBlackKey(midi);
+            Label key = new Label(black ? "" : Theory.pitchClass(midi));
+            key.setUserData(midi);
+            key.setAlignment(Pos.BOTTOM_CENTER);
+            key.setPrefSize(black ? 26 : 34, black ? 70 : 100);
+            key.setMinSize(black ? 26 : 34, black ? 70 : 100);
+            key.setStyle(black ? BLACK_KEY_STYLE : WHITE_KEY_STYLE);
+            key.setTextFill(Color.web("#3b3542"));
+            pianoKeysBox.getChildren().add(key);
+        }
+        pianoKeysBox.setVisible(false);
+        pianoKeysBox.setManaged(false);
+    }
+
+    private void highlightPianoKeys(Question question) {
+        if (pianoKeysBox == null) return;
+
+        boolean show = question.topic() == QuizTopic.CHORDS_ON_PIANO;
+        pianoKeysBox.setVisible(show);
+        pianoKeysBox.setManaged(show);
+        if (!show) return;
+
+        for (Node node : pianoKeysBox.getChildren()) {
+            int midi = (Integer) node.getUserData();
+            if (question.highlightKeys().contains(midi)) {
+                node.setStyle(LIT_KEY_STYLE);
+            } else {
+                node.setStyle(isBlackKey(midi) ? BLACK_KEY_STYLE : WHITE_KEY_STYLE);
+            }
         }
     }
 
     private void styleAnswer(Button button, String state) {
         String background = "#4b4459";
         String text = "#bfa1db";
+
         if ("correct".equals(state)) {
             background = "#6fcf97";
             text = "#1a1523";
@@ -292,6 +300,7 @@ public class ExercisesController {
             background = "#eb5757";
             text = "#1a1523";
         }
+
         button.setStyle(
                 "-fx-background-color: "
                         + background
@@ -306,50 +315,75 @@ public class ExercisesController {
                         + "-fx-cursor: hand;");
     }
 
+    private void register(ToggleButton toggle, QuizTopic topic) {
+        if (toggle != null) topicByToggle.put(toggle, topic);
+    }
+
+    private void setupModeToggles() {
+        register(noteModeToggle, QuizTopic.NOTES);
+        register(intervalModeToggle, QuizTopic.INTERVALS);
+        register(directionModeToggle, QuizTopic.INTERVAL_DIRECTION);
+        register(chordModeToggle, QuizTopic.CHORDS);
+        register(seventhModeToggle, QuizTopic.SEVENTH_CHORDS);
+        register(pianoModeToggle, QuizTopic.CHORDS_ON_PIANO);
+        register(scaleModeToggle, QuizTopic.SCALES_MODES);
+
+        ToggleGroup modeGroup = new ToggleGroup();
+        for (ToggleButton toggle : topicByToggle.keySet()) {
+            toggle.setToggleGroup(modeGroup);
+            setupToggleStyling(toggle);
+        }
+
+        if (pendingTopic != null) {
+            selectedTopic = pendingTopic;
+            pendingTopic = null;
+            for (Map.Entry<ToggleButton, QuizTopic> entry : topicByToggle.entrySet()) {
+                if (entry.getValue() == selectedTopic) entry.getKey().setSelected(true);
+            }
+        }
+
+        modeGroup
+                .selectedToggleProperty()
+                .addListener(
+                        (obs, oldVal, newVal) -> {
+                            if (newVal == null) {
+                                if (oldVal != null) oldVal.setSelected(true);
+                                return;
+                            }
+                            selectedTopic = topicByToggle.get((ToggleButton) newVal);
+                            startSession();
+                        });
+
+        buildPianoStrip();
+    }
+
     private void setupToggleStyling(ToggleButton toggle) {
         Runnable updateStyle =
                 () -> {
                     if (toggle.isSelected()) {
                         toggle.setStyle(
-                                "-fx-background-color: #bfa1db; -fx-text-fill: #2b2633; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 15px; -fx-font-weight: bold; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;");
+                                "-fx-background-color: #bfa1db;"
+                                        + "-fx-text-fill: #2b2633;"
+                                        + "-fx-font-family: 'Super Mario World Text Box';"
+                                        + "-fx-font-size: 15px;"
+                                        + "-fx-font-weight: bold;"
+                                        + "-fx-border-color: #2b2633;"
+                                        + "-fx-border-width: 3px;"
+                                        + "-fx-cursor: hand;");
                     } else {
                         toggle.setStyle(
-                                "-fx-background-color: #4b4459; -fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 15px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;");
+                                "-fx-background-color: #4b4459;"
+                                        + "-fx-text-fill: #bfa1db;"
+                                        + "-fx-font-family: 'Super Mario World Text Box';"
+                                        + "-fx-font-size: 15px;"
+                                        + "-fx-border-color: #2b2633;"
+                                        + "-fx-border-width: 3px;"
+                                        + "-fx-cursor: hand;");
                     }
                 };
+
         updateStyle.run();
         toggle.selectedProperty().addListener((obs, oldVal, newVal) -> updateStyle.run());
-    }
-
-    private void playCurrent() {
-        MidiChannel activeChannel = channel;
-        if (activeChannel == null || currentNotes == null || player.isShutdown()) return;
-
-        for (ScheduledFuture<?> task : scheduled) {
-            task.cancel(false);
-        }
-        scheduled.clear();
-        activeChannel.allNotesOff();
-
-        if (mode == Mode.INTERVALS) {
-            schedulePlay(activeChannel, currentNotes[0], 0, 700);
-            schedulePlay(activeChannel, currentNotes[1], 800, 900);
-        } else {
-            for (int note : currentNotes) {
-                schedulePlay(activeChannel, note, 0, 1400);
-            }
-        }
-    }
-
-    private void schedulePlay(MidiChannel activeChannel, int note, long delayMs, long lengthMs) {
-        scheduled.add(
-                player.schedule(
-                        () -> activeChannel.noteOn(note, 95), delayMs, TimeUnit.MILLISECONDS));
-        scheduled.add(
-                player.schedule(
-                        () -> activeChannel.noteOff(note),
-                        delayMs + lengthMs,
-                        TimeUnit.MILLISECONDS));
     }
 
     private void setupSynthDropdown() {
@@ -357,23 +391,18 @@ public class ExercisesController {
                 createCustomPopup(
                         new String[] {"Acoustic Grand Piano", "Organ", "Synth Lead"},
                         new Runnable[] {
-                            () -> {
-                                closeMidi();
-                                ScreenManager.switchTo(
-                                        ResourcePaths.FXML_PIANO,
-                                        "SoundLab - Acoustic Grand Piano");
-                            },
-                            () -> {
-                                closeMidi();
-                                ScreenManager.switchTo(
-                                        ResourcePaths.FXML_ORGAN, "SoundLab - 3-Manual Organ");
-                            },
-                            () -> {
-                                closeMidi();
-                                ScreenManager.switchTo(
-                                        ResourcePaths.FXML_SYNTH_LEAD, "SoundLab - Synth Lead");
-                            }
+                            () ->
+                                    ScreenManager.switchTo(
+                                            ResourcePaths.FXML_PIANO,
+                                            "SoundLab - Acoustic Grand Piano"),
+                            () ->
+                                    ScreenManager.switchTo(
+                                            ResourcePaths.FXML_ORGAN, "SoundLab - 3-Manual Organ"),
+                            () ->
+                                    ScreenManager.switchTo(
+                                            ResourcePaths.FXML_SYNTH_LEAD, "SoundLab - Synth Lead")
                         });
+
         synthPopup.setAutoHide(false);
 
         if (synthMenuBtn != null) {
@@ -386,7 +415,6 @@ public class ExercisesController {
             exercisesBtn.setOnAction(
                     e -> {
                         hideOpenPopup();
-                        closeMidi();
                         MainMenuController.openOnExercises();
                         ScreenManager.switchTo(
                                 ResourcePaths.FXML_MAIN_MENU, "SoundLab - Exercises");
@@ -397,7 +425,6 @@ public class ExercisesController {
             dashboardBtn.setOnAction(
                     e -> {
                         hideOpenPopup();
-                        closeMidi();
                         ScreenManager.switchTo(
                                 ResourcePaths.FXML_DASHBOARD, "SoundLab - Learning Dashboard");
                     });
@@ -417,32 +444,31 @@ public class ExercisesController {
 
         VBox contentBox = new VBox(2.0);
         contentBox.setStyle(
-                "-fx-background-color: #3b3542; "
-                        + "-fx-border-color: #2b2633; "
-                        + "-fx-border-width: 3px; "
+                "-fx-background-color: #3b3542;"
+                        + "-fx-border-color: #2b2633;"
+                        + "-fx-border-width: 3px;"
                         + "-fx-padding: 6px;");
 
         for (int i = 0; i < options.length; i++) {
-            final String text = options[i];
             final Runnable action = actions[i];
 
-            Label optLabel = new Label(text);
+            Label optLabel = new Label(options[i]);
             optLabel.setMaxWidth(Double.MAX_VALUE);
 
             String idleStyle =
-                    "-fx-background-color: #3b3542; "
-                            + "-fx-text-fill: #bfa1db; "
-                            + "-fx-font-family: 'Super Mario World Text Box'; "
-                            + "-fx-font-size: 18px; "
-                            + "-fx-padding: 8px 12px; "
+                    "-fx-background-color: #3b3542;"
+                            + "-fx-text-fill: #bfa1db;"
+                            + "-fx-font-family: 'Super Mario World Text Box';"
+                            + "-fx-font-size: 18px;"
+                            + "-fx-padding: 8px 12px;"
                             + "-fx-cursor: hand;";
 
             String hoverStyle =
-                    "-fx-background-color: #bfa1db; "
-                            + "-fx-text-fill: #1a1523; "
-                            + "-fx-font-family: 'Super Mario World Text Box'; "
-                            + "-fx-font-size: 18px; "
-                            + "-fx-padding: 8px 12px; "
+                    "-fx-background-color: #bfa1db;"
+                            + "-fx-text-fill: #1a1523;"
+                            + "-fx-font-family: 'Super Mario World Text Box';"
+                            + "-fx-font-size: 18px;"
+                            + "-fx-padding: 8px 12px;"
                             + "-fx-cursor: hand;";
 
             optLabel.setStyle(idleStyle);
@@ -476,34 +502,6 @@ public class ExercisesController {
                     owner.localToScreen(0, owner.getHeight()).getX(),
                     owner.localToScreen(0, owner.getHeight()).getY() + 3);
             currentOpenPopup = popup;
-        }
-    }
-
-    private void initMidi() {
-        try {
-            midiSynth = MidiSystem.getSynthesizer();
-            midiSynth.open();
-            MidiChannel[] channels = midiSynth.getChannels();
-            if (channels != null && channels.length > 0) {
-                channels[0].programChange(0);
-                channel = channels[0];
-            }
-        } catch (Exception e) {
-            System.err.println("MIDI Exercises Synth unavailable: " + e.getMessage());
-        }
-    }
-
-    private void closeMidi() {
-        for (ScheduledFuture<?> task : scheduled) {
-            task.cancel(false);
-        }
-        scheduled.clear();
-        player.shutdownNow();
-        if (channel != null) {
-            channel.allNotesOff();
-        }
-        if (midiSynth != null && midiSynth.isOpen()) {
-            midiSynth.close();
         }
     }
 }

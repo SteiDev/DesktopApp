@@ -1,5 +1,6 @@
 package org.ssd.project.logic;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -17,9 +18,7 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Popup;
-import javax.sound.midi.MidiChannel;
-import javax.sound.midi.MidiSystem;
-import javax.sound.midi.Synthesizer;
+import java.util.concurrent.CompletableFuture;
 
 public class SynthLeadController {
 
@@ -41,18 +40,22 @@ public class SynthLeadController {
     @FXML private Slider cutoffSlider;
     @FXML private Slider glideSlider;
 
+    @FXML private Button recordBtn;
+    @FXML private Button recordingsBtn;
+    @FXML private Label recordStatusLabel;
+
     @FXML private HBox backButton;
 
-    private Synthesizer midiSynth;
-    private MidiChannel leadChannel;
-    private int baseMidiNote = 48; // C3
-    private static final int MIN_BASE_MIDI = 24; // C1 (C0 is below the lowest supported note)
-    private static final int MAX_BASE_MIDI = 72; // C5 (up to C8 top key)
+    private volatile SoundEngine engine;
+    private RecordingControls recording;
+    private int baseMidiNote = 48;
+    private static final int MIN_BASE_MIDI = 24;
+    private static final int MAX_BASE_MIDI = 72;
     private static final int MIN_NOTE = 21;
     private static final int MAX_NOTE = 108;
+    private volatile WaveSynth waves;
 
     private final Map<Integer, Button> keyButtons = new HashMap<>();
-    // source (laptop key or mouse) -> MIDI note
     private final Map<String, Integer> heldNotes = new LinkedHashMap<>();
 
     private Popup synthPopup;
@@ -71,29 +74,14 @@ public class SynthLeadController {
 
     @FXML
     public void initialize() {
-        Task<Void> initTask =
-                new Task<Void>() {
-                    @Override
-                    protected Void call() throws Exception {
-                        initMidi();
-                        Platform.runLater(
-                                () -> {
-                                    buildLeadKeyboard(leadKeyboardContainer, baseMidiNote);
-                                    updateRangeLabel();
-                                });
-                        return null;
-                    }
-                };
-
-        initTask.setOnSucceeded(
-                e -> {
-                    if (loadingOverlay != null) {
-                        loadingOverlay.setVisible(false);
-                        loadingOverlay.setManaged(false);
-                    }
-                });
-
-        new Thread(initTask).start();
+        buildLeadKeyboard(leadKeyboardContainer, baseMidiNote);
+        updateRangeLabel();
+        if (loadingOverlay != null) {
+            loadingOverlay.setVisible(false);
+            loadingOverlay.setManaged(false);
+        }
+        SoundEngine.start().thenAccept(ready -> engine = ready);
+        CompletableFuture.runAsync(() -> waves = WaveSynth.tryCreate());
 
         setupSynthDropdown();
         setupDirectNavButtons();
@@ -101,6 +89,16 @@ public class SynthLeadController {
         setupToggleStyling(sawWaveToggle);
         setupToggleStyling(squareWaveToggle);
         setupToggleStyling(sineWaveToggle);
+
+        recording =
+                RecordingControls.attach(
+                        synthMenuBtn,
+                        recordBtn,
+                        recordingsBtn,
+                        recordStatusLabel,
+                        () -> engine,
+                        null,
+                        null);
 
         if (activeNoteLabel != null) {
             LaptopKeyboard.bind(
@@ -123,7 +121,13 @@ public class SynthLeadController {
                     },
                     () -> {
                         hideOpenPopup();
-                        closeMidi();
+                        releaseAll();
+                        if (recording != null) recording.close();
+                        WaveSynth w = waves;
+                        waves = null;
+                        if (w != null) w.close();
+                        SoundEngine current = engine;
+                        if (current != null) current.setLiveMute(SoundEngine.Preset.SYNTH_LEAD, false);
                     });
         }
 
@@ -160,6 +164,12 @@ public class SynthLeadController {
         baseMidiNote = nextBase;
         buildLeadKeyboard(leadKeyboardContainer, baseMidiNote);
         updateRangeLabel();
+    }
+
+    private int waveProgram() {
+        if (squareWaveToggle != null && squareWaveToggle.isSelected()) return 80;
+        if (sineWaveToggle != null && sineWaveToggle.isSelected()) return 78;
+        return 81;
     }
 
     private void updateRangeLabel() {
@@ -416,10 +426,18 @@ public class SynthLeadController {
         heldNotes.put(sourceId, midiNote);
 
         if (!alreadySounding) {
-            if (leadChannel != null) {
-                int cutoff = cutoffSlider != null ? (int) cutoffSlider.getValue() : 100;
-                leadChannel.controlChange(74, cutoff);
-                leadChannel.noteOn(midiNote, 110);
+            int cutoff = cutoffSlider != null ? (int) cutoffSlider.getValue() : 100;
+            WaveSynth w = waves;
+            if (w != null) {
+                w.setWave(waveSelection());
+                w.setCutoff(cutoff);
+                w.noteOn(midiNote, 110);
+            }
+            SoundEngine current = engine;
+            if (current != null) {
+                current.setLiveMute(SoundEngine.Preset.SYNTH_LEAD, w != null);
+                current.setProgram(SoundEngine.Preset.SYNTH_LEAD, waveProgram());
+                current.noteOn(SoundEngine.Preset.SYNTH_LEAD, midiNote, 110);
             }
             setKeyVisual(midiNote, true);
         }
@@ -430,16 +448,18 @@ public class SynthLeadController {
         Integer midiNote = heldNotes.remove(sourceId);
         if (midiNote == null) return;
 
-        // The same note can be held by two laptop keys, or a key and the mouse
         if (!heldNotes.containsValue(midiNote)) {
-            if (leadChannel != null) leadChannel.noteOff(midiNote);
+            WaveSynth w = waves;
+            if (w != null) w.noteOff(midiNote);
+            SoundEngine current = engine;
+            if (current != null) current.noteOff(SoundEngine.Preset.SYNTH_LEAD, midiNote);
             setKeyVisual(midiNote, false);
         }
         updateActiveNoteLabel();
     }
 
     private void releaseAll() {
-        for (String sourceId : new java.util.ArrayList<>(heldNotes.keySet())) {
+        for (String sourceId : new ArrayList<>(heldNotes.keySet())) {
             releaseNote(sourceId);
         }
     }
@@ -502,24 +522,9 @@ public class SynthLeadController {
         toggle.selectedProperty().addListener((obs, oldVal, newVal) -> updateStyle.run());
     }
 
-    private void initMidi() {
-        try {
-            midiSynth = MidiSystem.getSynthesizer();
-            midiSynth.open();
-            MidiChannel[] channels = midiSynth.getChannels();
-            if (channels != null && channels.length > 0) {
-                leadChannel = channels[0];
-                leadChannel.programChange(81);
-            }
-        } catch (Exception e) {
-            System.err.println("MIDI Lead Synth unavailable: " + e.getMessage());
-        }
-    }
-
-    private void closeMidi() {
-        releaseAll();
-        if (midiSynth != null && midiSynth.isOpen()) {
-            midiSynth.close();
-        }
+    private WaveSynth.Wave waveSelection() {
+        if (squareWaveToggle != null && squareWaveToggle.isSelected()) return WaveSynth.Wave.SQUARE;
+        if (sineWaveToggle != null && sineWaveToggle.isSelected()) return WaveSynth.Wave.SINE;
+        return WaveSynth.Wave.SAW;
     }
 }

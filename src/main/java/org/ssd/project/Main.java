@@ -10,12 +10,16 @@ import org.ssd.project.accounts.*;
 import org.ssd.project.email.IEmailService;
 import org.ssd.project.email.JakartaMailEmailService;
 import org.ssd.project.email.SmtpConfig;
+import org.ssd.project.logic.MidiPlayer;
 import org.ssd.project.logic.ResourcePaths;
 import org.ssd.project.logic.ScreenManager;
+import org.ssd.project.logic.SoundEngine;
 
 public class Main extends Application {
     @Override
     public void start(Stage stage) {
+        SoundEngine.start();
+
         Dotenv dotenv = Dotenv.configure().ignoreIfMissing().load();
         SmtpConfig smtpConfig = SmtpConfig.fromEnvironment(dotenv::get);
         IEmailService emailService = new JakartaMailEmailService(smtpConfig);
@@ -23,21 +27,36 @@ public class Main extends Application {
         IUserRepository userRepo = new SQLiteUserRepository(db);
 
         AuthService authService = new AuthService(userRepo, emailService);
-        // IStatsRepository statsRepo = new SQLiteStatsRepository(db);
 
-        // Correct font loading via InputStream
         try {
             Font.loadFont(getClass().getResourceAsStream(ResourcePaths.FONT), 20);
         } catch (Exception e) {
-            try {
-                Font.loadFont(getClass().getResourceAsStream(ResourcePaths.FONT), 20);
-            } catch (Exception ex) {
-                // Fallback if font file path needs adjustment
-            }
         }
 
         ScreenManager.initialize(stage);
         ScreenManager.switchTo(ResourcePaths.FXML_LOGIN, "SoundLab - Login");
+    }
+
+    @Override
+    public void stop() {
+        Thread closer =
+                new Thread(
+                        () -> {
+                            try {
+                                MidiPlayer.shutdown();
+                            } finally {
+                                SoundEngine.shutdown();
+                            }
+                        },
+                        "audio-shutdown");
+        closer.setDaemon(true);
+        closer.start();
+        try {
+            closer.join(1500);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        System.exit(0);
     }
 
     private static void runVerificationDemo(AuthService authService) {
