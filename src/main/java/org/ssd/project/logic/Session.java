@@ -1,6 +1,9 @@
 package org.ssd.project.logic;
 
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
+import org.ssd.project.accounts.User;
 
 /** Who is using the app right now, and which screens they may open. */
 public final class Session {
@@ -14,11 +17,31 @@ public final class Session {
                     ResourcePaths.FXML_ACCOUNT);
 
     private static boolean guest = false;
+    private static User currentUser = null;
 
     private Session() {}
 
+    /** Call after a successful login or registration. */
+    public static void login(User user) {
+        currentUser = Objects.requireNonNull(user, "user must not be null");
+        guest = false;
+    }
+
+    /** Updates the active user after profile edits such as username or password changes. */
+    public static void updateUser(User user) {
+        currentUser = Objects.requireNonNull(user, "user must not be null");
+        guest = false;
+    }
+
+    /** Call on logout or when returning to the login screen to clear the active session. */
+    public static void logout() {
+        currentUser = null;
+        guest = false;
+    }
+
     /** Call when "Enter as Guest" is clicked. */
     public static void startGuest() {
+        currentUser = null;
         guest = true;
     }
 
@@ -27,11 +50,22 @@ public final class Session {
         guest = false;
     }
 
+    public static Optional<User> currentUser() {
+        return Optional.ofNullable(currentUser);
+    }
+
+    public static boolean isLoggedIn() {
+        return !guest && currentUser != null;
+    }
+
     public static boolean isGuest() {
         return guest;
     }
 
     public static boolean canOpen(String fxmlFileName) {
-        return !guest || !ACCOUNT_ONLY.contains(fxmlFileName);
+        if (!ACCOUNT_ONLY.contains(fxmlFileName)) {
+            return true;
+        }
+        return !guest && currentUser != null;
     }
 }
