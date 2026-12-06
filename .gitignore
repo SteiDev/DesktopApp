@@ -49,3 +49,6 @@ target
 
 ### Env ###
 *.env
+
+### AI ###
+AGENTS.md
