@@ -90,7 +90,6 @@ public class Main extends Application {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
-        System.exit(0);
     }
 
     public static void main(String[] args) {

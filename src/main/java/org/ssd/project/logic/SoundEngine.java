@@ -6,6 +6,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import javax.sound.midi.MidiChannel;
 import javax.sound.midi.MidiSystem;
 import javax.sound.midi.MidiUnavailableException;
+import javax.sound.midi.Receiver;
 import javax.sound.midi.Synthesizer;
 
 public final class SoundEngine {
@@ -34,42 +35,78 @@ public final class SoundEngine {
         default void onProgram(Preset preset, int program) {}
     }
 
-    private static final int ATTEMPTS = 3;
+    private static final class EngineState {
+        final Synthesizer synth;
+        final MidiChannel[] channels;
+        final AtomicInteger phrase = new AtomicInteger();
+        final int[] programs = new int[Preset.values().length];
+        volatile Listener listener;
 
-    private static SoundEngine instance;
-    private static CompletableFuture<SoundEngine> pending;
+        EngineState() throws MidiUnavailableException {
+            synth = MidiSystem.getSynthesizer();
+            synth.open();
+            try {
+                channels = synth.getChannels();
+                for (Preset preset : Preset.values()) {
+                    channels[preset.channel].programChange(preset.program);
+                    programs[preset.ordinal()] = preset.program;
+                }
+            } catch (RuntimeException e) {
+                synth.close();
+                throw e;
+            }
+        }
+    }
+
+    private static final int ATTEMPTS = 3;
+    private static final Object LOCK = new Object();
+
+    private static volatile EngineState state;
+    private static CompletableFuture<Void> pending;
     private static boolean closed;
 
-    public static synchronized CompletableFuture<SoundEngine> start() {
-        if (instance != null) return CompletableFuture.completedFuture(instance);
-        if (pending != null && !pending.isCompletedExceptionally()) return pending;
-        closed = false;
-        CompletableFuture<SoundEngine> result = new CompletableFuture<>();
-        pending = result;
-        Thread worker = new Thread(() -> open(result), "sound-init");
-        worker.setDaemon(true);
-        worker.start();
-        return result;
+    private SoundEngine() {}
+
+    public static CompletableFuture<SoundEngine> start() {
+        CompletableFuture<Void> initFuture;
+        synchronized (LOCK) {
+            if (state != null) {
+                return CompletableFuture.completedFuture(new SoundEngine());
+            }
+            if (pending != null && !pending.isCompletedExceptionally()) {
+                initFuture = pending;
+            } else {
+                closed = false;
+                initFuture = new CompletableFuture<>();
+                pending = initFuture;
+                Thread worker = new Thread(() -> open(initFuture), "sound-init");
+                worker.setDaemon(true);
+                worker.start();
+            }
+        }
+        return initFuture.thenApply(ignored -> new SoundEngine());
     }
 
     public void setLiveMute(Preset preset, boolean mute) {
-        channels[preset.channel].controlChange(7, mute ? 0 : 100);
+        EngineState active = state;
+        if (active == null) return;
+        active.channels[preset.channel].controlChange(7, mute ? 0 : 100);
     }
 
-    private static void open(CompletableFuture<SoundEngine> result) {
+    private static void open(CompletableFuture<Void> result) {
         Exception last = null;
         for (int attempt = 1; attempt <= ATTEMPTS; attempt++) {
             try {
-                SoundEngine created = new SoundEngine();
-                synchronized (SoundEngine.class) {
+                EngineState created = new EngineState();
+                synchronized (LOCK) {
                     if (closed) {
                         created.synth.close();
                         result.completeExceptionally(new IllegalStateException("Engine closed"));
                         return;
                     }
-                    instance = created;
+                    state = created;
                 }
-                result.complete(created);
+                result.complete(null);
                 return;
             } catch (Exception e) {
                 last = e;
@@ -86,8 +123,10 @@ public final class SoundEngine {
                 last == null ? new IllegalStateException("Interrupted") : last);
     }
 
-    public static synchronized SoundEngine current() {
-        return instance;
+    public static SoundEngine current() {
+        synchronized (LOCK) {
+            return state == null ? null : new SoundEngine();
+        }
     }
 
     public static SoundEngine tryGet() {
@@ -97,92 +136,96 @@ public final class SoundEngine {
     }
 
     public static void shutdown() {
-        SoundEngine victim;
-        synchronized (SoundEngine.class) {
+        EngineState victim;
+        synchronized (LOCK) {
             closed = true;
-            victim = instance;
-            instance = null;
+            victim = state;
+            state = null;
             pending = null;
         }
         if (victim != null) {
             try {
-                victim.silenceAll();
+                silenceState(victim);
             } catch (RuntimeException ignored) {
             }
             victim.synth.close();
         }
     }
 
-    private final Synthesizer synth;
-    private final MidiChannel[] channels;
-    private final AtomicInteger phrase = new AtomicInteger();
-    private final int[] programs = new int[Preset.values().length];
-    private volatile Listener listener;
-
-    private SoundEngine() throws MidiUnavailableException {
-        synth = MidiSystem.getSynthesizer();
-        synth.open();
-        try {
-            channels = synth.getChannels();
-            for (Preset preset : Preset.values()) {
-                channels[preset.channel].programChange(preset.program);
-                programs[preset.ordinal()] = preset.program;
-            }
-        } catch (RuntimeException e) {
-            synth.close();
-            throw e;
-        }
-    }
-
     public int program(Preset preset) {
-        return programs[preset.ordinal()];
+        EngineState active = state;
+        return active == null ? preset.program : active.programs[preset.ordinal()];
     }
 
     public void setProgram(Preset preset, int program) {
-        if (programs[preset.ordinal()] == program) return;
-        programs[preset.ordinal()] = program;
-        channels[preset.channel].programChange(program);
-        Listener l = listener;
+        EngineState active = state;
+        if (active == null) return;
+        if (active.programs[preset.ordinal()] == program) return;
+        active.programs[preset.ordinal()] = program;
+        active.channels[preset.channel].programChange(program);
+        Listener l = active.listener;
         if (l != null) l.onProgram(preset, program);
     }
 
-    public Synthesizer synthesizer() {
-        return synth;
+    public Receiver openReceiver() throws MidiUnavailableException {
+        EngineState active = state;
+        if (active == null) {
+            throw new MidiUnavailableException("Sound engine is not ready");
+        }
+        return active.synth.getReceiver();
     }
 
     public void setListener(Listener listener) {
-        this.listener = listener;
+        EngineState active = state;
+        if (active != null) {
+            active.listener = listener;
+        }
     }
 
     public void noteOn(Preset preset, int midi, int velocity) {
-        channels[preset.channel].noteOn(midi, velocity);
-        Listener l = listener;
+        EngineState active = state;
+        if (active == null) return;
+        active.channels[preset.channel].noteOn(midi, velocity);
+        Listener l = active.listener;
         if (l != null) l.onNote(preset, midi, velocity, true);
     }
 
     public void noteOff(Preset preset, int midi) {
-        channels[preset.channel].noteOff(midi);
-        Listener l = listener;
+        EngineState active = state;
+        if (active == null) return;
+        active.channels[preset.channel].noteOff(midi);
+        Listener l = active.listener;
         if (l != null) l.onNote(preset, midi, 0, false);
     }
 
     public void controlChange(Preset preset, int controller, int value) {
-        channels[preset.channel].controlChange(controller, value);
-        Listener l = listener;
+        EngineState active = state;
+        if (active == null) return;
+        active.channels[preset.channel].controlChange(controller, value);
+        Listener l = active.listener;
         if (l != null) l.onController(preset, controller, value);
     }
 
     public void silenceAll() {
-        phrase.incrementAndGet();
+        EngineState active = state;
+        if (active != null) {
+            silenceState(active);
+        }
+    }
+
+    private static void silenceState(EngineState active) {
+        active.phrase.incrementAndGet();
         for (Preset preset : Preset.values()) {
-            channels[preset.channel].allNotesOff();
-            channels[preset.channel].controlChange(64, 0);
+            active.channels[preset.channel].allNotesOff();
+            active.channels[preset.channel].controlChange(64, 0);
         }
     }
 
     public void playPhrase(List<Integer> notes, boolean together, int noteMs) {
-        int id = phrase.incrementAndGet();
-        MidiChannel channel = channels[Preset.PIANO.channel];
+        EngineState active = state;
+        if (active == null) return;
+        int id = active.phrase.incrementAndGet();
+        MidiChannel channel = active.channels[Preset.PIANO.channel];
         Thread.startVirtualThread(
                 () -> {
                     try {
@@ -195,7 +238,7 @@ public final class SoundEngine {
                             }
                         } else {
                             for (int n : notes) {
-                                if (phrase.get() != id) return;
+                                if (active.phrase.get() != id) return;
                                 channel.noteOn(n, 85);
                                 try {
                                     Thread.sleep(noteMs);

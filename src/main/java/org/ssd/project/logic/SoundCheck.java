@@ -1,6 +1,8 @@
 import javax.sound.sampled.*;
 
-class AudioCheck {
+final class AudioCheck {
+    private AudioCheck() {}
+
     public static void main(String[] args) throws Exception {
         Mixer.Info[] mixers = AudioSystem.getMixerInfo();
         System.out.println("Mixers found: " + mixers.length);

@@ -11,55 +11,90 @@ import javax.sound.midi.Sequencer;
 public final class MidiPlayer {
 
     private static final int END_OF_TRACK = 47;
+    private static final Object LOCK = new Object();
     private static MidiPlayer instance;
 
-    public static synchronized MidiPlayer get() throws MidiUnavailableException {
-        if (instance == null) instance = new MidiPlayer();
-        return instance;
-    }
-
-    public static synchronized void shutdown() {
-        if (instance != null) {
-            instance.sequencer.close();
-            instance = null;
+    private static MidiPlayer getOrCreate() throws MidiUnavailableException {
+        synchronized (LOCK) {
+            if (instance == null) {
+                instance = new MidiPlayer();
+            }
+            return instance;
         }
     }
 
-    private final SoundEngine engine;
+    public static void play(Path file, Runnable finished)
+            throws MidiUnavailableException, IOException, InvalidMidiDataException {
+        getOrCreate().playSequence(file, finished);
+    }
+
+    public static void stop() {
+        MidiPlayer current;
+        synchronized (LOCK) {
+            current = instance;
+        }
+        if (current != null) {
+            current.stopSequence();
+        }
+    }
+
+    public static boolean isPlaying() {
+        MidiPlayer current;
+        synchronized (LOCK) {
+            current = instance;
+        }
+        return current != null && current.sequencer.isRunning();
+    }
+
+    public static void shutdown() {
+        MidiPlayer victim;
+        synchronized (LOCK) {
+            victim = instance;
+            instance = null;
+        }
+        if (victim != null) {
+            victim.sequencer.close();
+        }
+    }
+
     private final Sequencer sequencer;
     private volatile Runnable onFinished;
 
     private MidiPlayer() throws MidiUnavailableException {
-        engine = SoundEngine.current();
+        SoundEngine engine = SoundEngine.current();
         if (engine == null) throw new MidiUnavailableException("Sound engine is not ready");
         sequencer = MidiSystem.getSequencer(false);
         sequencer.open();
-        sequencer.getTransmitter().setReceiver(engine.synthesizer().getReceiver());
+        sequencer.getTransmitter().setReceiver(engine.openReceiver());
         sequencer.addMetaEventListener(
                 meta -> {
                     if (meta.getType() == END_OF_TRACK) {
-                        engine.silenceAll();
+                        SoundEngine active = SoundEngine.current();
+                        if (active != null) active.silenceAll();
                         Runnable finished = onFinished;
                         if (finished != null) Platform.runLater(finished);
                     }
                 });
     }
 
-    public void play(Path file, Runnable finished) throws IOException, InvalidMidiDataException {
-        engine.setLiveMute(SoundEngine.Preset.SYNTH_LEAD, false);
-        stop();
+    private void playSequence(Path file, Runnable finished)
+            throws IOException, InvalidMidiDataException {
+        SoundEngine engine = SoundEngine.current();
+        if (engine != null) {
+            engine.setLiveMute(SoundEngine.Preset.SYNTH_LEAD, false);
+        }
+        stopSequence();
         sequencer.setSequence(MidiSystem.getSequence(file.toFile()));
         sequencer.setTickPosition(0);
         onFinished = finished;
         sequencer.start();
     }
 
-    public void stop() {
+    private void stopSequence() {
         if (sequencer.isRunning()) sequencer.stop();
-        engine.silenceAll();
-    }
-
-    public boolean isPlaying() {
-        return sequencer.isRunning();
+        SoundEngine engine = SoundEngine.current();
+        if (engine != null) {
+            engine.silenceAll();
+        }
     }
 }
