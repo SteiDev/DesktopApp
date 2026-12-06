@@ -46,6 +46,14 @@ public class MainMenuController {
         if (Session.isGuest()) {
             if (usernameLabel != null) usernameLabel.setText("Guest");
             if (logoutButton != null) logoutButton.setText("Log In / Register");
+        } else {
+            Session.currentUser()
+                    .ifPresent(
+                            user -> {
+                                if (usernameLabel != null) {
+                                    usernameLabel.setText(user.username());
+                                }
+                            });
         }
 
         if (synthTabBtn != null) {
@@ -104,7 +112,7 @@ public class MainMenuController {
         if (logoutButton != null) {
             logoutButton.setOnAction(
                     e -> {
-                        Session.endGuest();
+                        Session.logout();
                         ScreenManager.switchTo(ResourcePaths.FXML_LOGIN, "SoundLab - Login");
                     });
         }
