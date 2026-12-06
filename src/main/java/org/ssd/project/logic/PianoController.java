@@ -1,8 +1,13 @@
 package org.ssd.project.logic;
 
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
@@ -17,9 +22,8 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Popup;
-import javax.sound.midi.MidiChannel;
-import javax.sound.midi.MidiSystem;
-import javax.sound.midi.Synthesizer;
+import javafx.util.Duration;
+import javax.sound.midi.InvalidMidiDataException;
 
 public class PianoController {
 
@@ -38,16 +42,25 @@ public class PianoController {
     @FXML private Button pcOctUpBtn;
     @FXML private Label pcRangeLabel;
 
-    private static final int LOWEST_NOTE = 36; // C2
-    private static final int HIGHEST_NOTE = 96; // C7
-    private static final int MAX_PC_BASE = 72; // C5
+    @FXML private Button recordBtn;
+    @FXML private Button recordingsBtn;
+    @FXML private Label recordStatusLabel;
 
-    private int pcBaseMidi = 48; // C3
+    private static final int LOWEST_NOTE = 36;
+    private static final int HIGHEST_NOTE = 96;
+    private static final int MAX_PC_BASE = 72;
+
+    private static final String ACTION_BUTTON_STYLE =
+            "-fx-background-color: #4b4459; -fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 16px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;";
+    private static final String RECORDING_BUTTON_STYLE =
+            "-fx-background-color: #c0504d; -fx-text-fill: white; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 16px; -fx-font-weight: bold; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;";
+
+    private int pcBaseMidi = 48;
     private final Map<Integer, Button> keyButtons = new HashMap<>();
-    private final Map<String, Integer> heldNotes = new LinkedHashMap<>(); // source -> MIDI note
+    private final Map<String, Integer> heldNotes = new LinkedHashMap<>();
 
-    private Synthesizer midiSynth;
-    private MidiChannel pianoChannel;
+    private volatile SoundEngine engine;
+    private RecordingControls recording;
     private Popup synthPopup;
     private Popup currentOpenPopup = null;
 
@@ -57,36 +70,20 @@ public class PianoController {
     private static final String[] BLACK_NOTES = {"C#", "D#", "F#", "G#", "A#"};
     private static final int[] BLACK_OFFSETS = {1, 3, 6, 8, 10};
 
-    private static final double WHITE_KEY_W = 45.6;
+    private static final double WHITE_KEY_W = 45.0;
     private static final double WHITE_KEY_H = 210.0;
-    private static final double BLACK_KEY_W = 26.5;
+    private static final double BLACK_KEY_W = 27.0;
     private static final double BLACK_KEY_H = 130.0;
 
     @FXML
     public void initialize() {
-        Task<Void> initTask =
-                new Task<Void>() {
-                    @Override
-                    protected Void call() throws Exception {
-                        initMidi();
-                        Platform.runLater(
-                                () -> {
-                                    buildPianoKeyboard(pianoKeyboardContainer, LOWEST_NOTE);
-                                    updatePcRange();
-                                });
-                        return null;
-                    }
-                };
-
-        initTask.setOnSucceeded(
-                e -> {
-                    if (loadingOverlay != null) {
-                        loadingOverlay.setVisible(false);
-                        loadingOverlay.setManaged(false);
-                    }
-                });
-
-        new Thread(initTask).start();
+        buildPianoKeyboard(pianoKeyboardContainer, LOWEST_NOTE);
+        updatePcRange();
+        if (loadingOverlay != null) {
+            loadingOverlay.setVisible(false);
+            loadingOverlay.setManaged(false);
+        }
+        SoundEngine.start().thenAccept(ready -> engine = ready);
 
         setupCustomDropdownPopups();
         setupPedalStyling(sustainPedalToggle);
@@ -95,6 +92,8 @@ public class PianoController {
         }
         if (pcOctDownBtn != null) pcOctDownBtn.setOnAction(e -> shiftPcOctave(-1));
         if (pcOctUpBtn != null) pcOctUpBtn.setOnAction(e -> shiftPcOctave(1));
+
+        setupRecordingControls();
 
         if (activeNoteLabel != null) {
             LaptopKeyboard.bind(
@@ -117,7 +116,8 @@ public class PianoController {
                     },
                     () -> {
                         hidePopup();
-                        closeMidi();
+                        releaseAll();
+                        if (recording != null) recording.close();
                     });
         }
 
@@ -129,7 +129,6 @@ public class PianoController {
                     });
         }
 
-        // Highlight the current active tab button
         if (synthMenuBtn != null) {
             synthMenuBtn.setStyle(
                     "-fx-background-color: #bfa1db; "
@@ -141,6 +140,18 @@ public class PianoController {
                             + "-fx-border-width: 3px; "
                             + "-fx-cursor: hand;");
         }
+    }
+
+    private void setupRecordingControls() {
+        recording =
+                RecordingControls.attach(
+                        synthMenuBtn,
+                        recordBtn,
+                        recordingsBtn,
+                        recordStatusLabel,
+                        () -> engine,
+                        this::applySustain,
+                        this::applySustain);
     }
 
     private void setupCustomDropdownPopups() {
@@ -241,12 +252,10 @@ public class PianoController {
     }
 
     private void togglePopup(Popup popup, Button owner) {
-        // If another popup is currently open, close it first
         if (currentOpenPopup != null && currentOpenPopup.isShowing()) {
             currentOpenPopup.hide();
         }
 
-        // If clicking the same open popup, toggle it closed; otherwise open the new one
         if (currentOpenPopup == popup) {
             currentOpenPopup = null;
         } else {
@@ -358,7 +367,6 @@ public class PianoController {
         key.setOnMouseReleased(ev -> releaseNote("mouse:" + midiNote));
     }
 
-    /** Redraws one key: pressed if any source holds it; marked if the laptop keys can reach it. */
     private void refreshKey(int midiNote) {
         Button key = keyButtons.get(midiNote);
         if (key == null) return;
@@ -383,10 +391,11 @@ public class PianoController {
         boolean alreadySounding = heldNotes.containsValue(midiNote);
         heldNotes.put(sourceId, midiNote);
 
-        if (!alreadySounding && pianoChannel != null) {
+        SoundEngine current = engine;
+        if (!alreadySounding && current != null) {
             int velocity = velocitySlider != null ? (int) velocitySlider.getValue() : 95;
             applySustain();
-            pianoChannel.noteOn(midiNote, velocity);
+            current.noteOn(SoundEngine.Preset.PIANO, midiNote, velocity);
         }
         refreshKey(midiNote);
         updateActiveNoteLabel();
@@ -396,24 +405,25 @@ public class PianoController {
         Integer midiNote = heldNotes.remove(sourceId);
         if (midiNote == null) return;
 
-        // With sustain on, the synth keeps the note ringing until the pedal is released
-        if (!heldNotes.containsValue(midiNote) && pianoChannel != null) {
-            pianoChannel.noteOff(midiNote);
+        SoundEngine current = engine;
+        if (!heldNotes.containsValue(midiNote) && current != null) {
+            current.noteOff(SoundEngine.Preset.PIANO, midiNote);
         }
         refreshKey(midiNote);
         updateActiveNoteLabel();
     }
 
     private void releaseAll() {
-        for (String sourceId : new java.util.ArrayList<>(heldNotes.keySet())) {
+        for (String sourceId : new ArrayList<>(heldNotes.keySet())) {
             releaseNote(sourceId);
         }
     }
 
     private void applySustain() {
-        if (pianoChannel != null) {
+        SoundEngine current = engine;
+        if (current != null) {
             boolean on = sustainPedalToggle != null && sustainPedalToggle.isSelected();
-            pianoChannel.controlChange(64, on ? 127 : 0);
+            current.controlChange(SoundEngine.Preset.PIANO, 64, on ? 127 : 0);
         }
     }
 
@@ -474,26 +484,5 @@ public class PianoController {
                 };
         updateStyle.run();
         toggle.selectedProperty().addListener((obs, oldVal, newVal) -> updateStyle.run());
-    }
-
-    private void initMidi() {
-        try {
-            midiSynth = MidiSystem.getSynthesizer();
-            midiSynth.open();
-            MidiChannel[] channels = midiSynth.getChannels();
-            if (channels != null && channels.length > 0) {
-                pianoChannel = channels[0];
-                pianoChannel.programChange(0);
-            }
-        } catch (Exception e) {
-            System.err.println("MIDI Piano Synth unavailable: " + e.getMessage());
-        }
-    }
-
-    private void closeMidi() {
-        releaseAll();
-        if (midiSynth != null && midiSynth.isOpen()) {
-            midiSynth.close();
-        }
     }
 }

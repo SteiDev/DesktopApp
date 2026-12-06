@@ -25,9 +25,6 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Popup;
-import javax.sound.midi.MidiChannel;
-import javax.sound.midi.MidiSystem;
-import javax.sound.midi.Synthesizer;
 
 public class OrganController {
 
@@ -64,10 +61,14 @@ public class OrganController {
     @FXML private ToggleButton octave4Toggle;
     @FXML private ToggleButton mixtureToggle;
 
+    @FXML private Button recordBtn;
+    @FXML private Button recordingsBtn;
+    @FXML private Label recordStatusLabel;
+
     @FXML private HBox backButton;
 
-    private Synthesizer midiSynth;
-    private final MidiChannel[] organChannels = new MidiChannel[3];
+    private volatile SoundEngine engine;
+    private RecordingControls recording;
     private Popup synthPopup;
     private Popup currentOpenPopup = null;
 
@@ -85,7 +86,11 @@ public class OrganController {
     private static final int CH_CHOIR = 0;
     private static final int CH_GREAT = 1;
     private static final int CH_SWELL = 2;
-    private static final int[] MANUAL_PROGRAMS = {16, 19, 20};
+    private static final SoundEngine.Preset[] MANUAL_PRESETS = {
+        SoundEngine.Preset.ORGAN_CHOIR,
+        SoundEngine.Preset.ORGAN_GREAT,
+        SoundEngine.Preset.ORGAN_SWELL
+    };
 
     private static final int MIN_NOTE = 21;
     private static final int MAX_NOTE = 108;
@@ -143,10 +148,8 @@ public class OrganController {
 
     private final Map<String, Integer> manualBase = new HashMap<>();
 
-    // Default pair: Manual 1 (CHOIR) on LOW (ASDF/ZXCV) + Manual 2 (GREAT) on TOP (QWERTY/numbers)
     private String lowOwner = "CHOIR";
     private String topOwner = "GREAT";
-    // Active manuals, oldest choice first
     private final Deque<String> activeManuals = new ArrayDeque<>(List.of("CHOIR", "GREAT"));
 
     private static class HeldKey {
@@ -175,41 +178,36 @@ public class OrganController {
         manualBase.put("GREAT", 60);
         manualBase.put("CHOIR", 48);
 
-        Task<Void> initTask =
-                new Task<Void>() {
-                    @Override
-                    protected Void call() throws Exception {
-                        initMidi();
-                        Platform.runLater(
-                                () -> {
-                                    buildManual(
-                                            swellManualContainer, "SWELL", manualBase.get("SWELL"));
-                                    buildManual(
-                                            greatManualContainer, "GREAT", manualBase.get("GREAT"));
-                                    buildManual(
-                                            choirManualContainer, "CHOIR", manualBase.get("CHOIR"));
-                                    updateRangeLabel("SWELL");
-                                    updateRangeLabel("GREAT");
-                                    updateRangeLabel("CHOIR");
-                                    refreshKeyBindings();
-                                    applyTremulant();
-                                });
-                        return null;
-                    }
-                };
-
-        initTask.setOnSucceeded(
-                e -> {
-                    if (loadingOverlay != null) {
-                        loadingOverlay.setVisible(false);
-                        loadingOverlay.setManaged(false);
-                    }
-                });
-
-        new Thread(initTask).start();
+        buildManual(swellManualContainer, "SWELL", manualBase.get("SWELL"));
+        buildManual(greatManualContainer, "GREAT", manualBase.get("GREAT"));
+        buildManual(choirManualContainer, "CHOIR", manualBase.get("CHOIR"));
+        updateRangeLabel("SWELL");
+        updateRangeLabel("GREAT");
+        updateRangeLabel("CHOIR");
+        refreshKeyBindings();
+        if (loadingOverlay != null) {
+            loadingOverlay.setVisible(false);
+            loadingOverlay.setManaged(false);
+        }
+        SoundEngine.start()
+                .thenAccept(
+                        ready -> {
+                            engine = ready;
+                            Platform.runLater(this::applyTremulant);
+                        });
 
         setupSynthDropdown();
         setupDirectNavButtons();
+
+        recording =
+                RecordingControls.attach(
+                        synthMenuBtn,
+                        recordBtn,
+                        recordingsBtn,
+                        recordStatusLabel,
+                        () -> engine,
+                        this::applyTremulant,
+                        this::applyTremulant);
 
         if (backButton != null) {
             backButton.setOnMouseClicked(
@@ -264,7 +262,9 @@ public class OrganController {
                                     attachKeyboard(newScene);
                                 } else if (oldScene != null) {
                                     hideOpenPopup();
-                                    closeMidi();
+                                    releaseAll();
+                                    detachKeyboard();
+                                    if (recording != null) recording.close();
                                 }
                             });
         }
@@ -387,9 +387,6 @@ public class OrganController {
         }
     }
 
-    // Two manuals are playable at a time, one per hand. Any pair is allowed.
-    // Choosing an OFF manual replaces whichever active one was chosen longest ago.
-    // The higher manual of the pair gets TOP (QWERTY/numbers), the other gets LOW (ZXCV/ASDF).
     private void toggleManualInTwoHandPair(String clickedManual) {
         if (activeManuals.contains(clickedManual)) return;
 
@@ -573,16 +570,17 @@ public class OrganController {
     }
 
     private void soundNote(int channelIndex, int note, boolean on) {
-        MidiChannel channel = organChannels[channelIndex];
-        if (channel == null) return;
+        SoundEngine current = engine;
+        if (current == null) return;
+        SoundEngine.Preset preset = MANUAL_PRESETS[channelIndex];
 
         if (on) {
             if (soundingCount[channelIndex][note]++ == 0) {
-                channel.noteOn(note, 100);
+                current.noteOn(preset, note, 100);
             }
         } else {
             if (soundingCount[channelIndex][note] > 0 && --soundingCount[channelIndex][note] == 0) {
-                channel.noteOff(note);
+                current.noteOff(preset, note);
             }
         }
     }
@@ -612,9 +610,11 @@ public class OrganController {
     }
 
     private void applyTremulant() {
+        SoundEngine current = engine;
+        if (current == null) return;
         boolean on = tremulantToggle != null && tremulantToggle.isSelected();
-        for (MidiChannel channel : organChannels) {
-            if (channel != null) channel.controlChange(1, on ? 95 : 0);
+        for (SoundEngine.Preset preset : MANUAL_PRESETS) {
+            current.controlChange(preset, 1, on ? 95 : 0);
         }
     }
 
@@ -772,29 +772,5 @@ public class OrganController {
                 };
         updateStyle.run();
         toggle.selectedProperty().addListener((obs, oldVal, newVal) -> updateStyle.run());
-    }
-
-    private void initMidi() {
-        try {
-            midiSynth = MidiSystem.getSynthesizer();
-            midiSynth.open();
-            MidiChannel[] channels = midiSynth.getChannels();
-            if (channels != null && channels.length > organChannels.length) {
-                for (int i = 0; i < organChannels.length; i++) {
-                    organChannels[i] = channels[i];
-                    organChannels[i].programChange(MANUAL_PROGRAMS[i]);
-                }
-            }
-        } catch (Exception e) {
-            System.err.println("MIDI Synth unavailable: " + e.getMessage());
-        }
-    }
-
-    private void closeMidi() {
-        releaseAll();
-        detachKeyboard();
-        if (midiSynth != null && midiSynth.isOpen()) {
-            midiSynth.close();
-        }
     }
 }
