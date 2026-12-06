@@ -27,7 +27,10 @@ public final class RecordingLibrary {
     private RecordingLibrary() {}
 
     public static synchronized void useOwner(String owner) {
-        String safe = owner == null || owner.isBlank() ? "guest" : owner.replaceAll("[^A-Za-z0-9_-]", "_");
+        String safe =
+                owner == null || owner.isBlank()
+                        ? "guest"
+                        : owner.replaceAll("[^A-Za-z0-9_-]", "_");
         directory = Paths.get("data", "recordings", safe);
     }
 

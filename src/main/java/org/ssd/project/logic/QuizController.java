@@ -36,13 +36,14 @@ public class QuizController {
 
     private void showResults() {
         List<QuizResultStore.Result> results = QuizResultStore.all();
-        if (results.isEmpty()) {
+        int completed = QuizResultStore.quizzesCompleted();
+        if (results.isEmpty() && completed == 0) {
             summaryLabel.setText("No finished quizzes yet.");
             return;
         }
         summaryLabel.setText(
                 "Quizzes completed: "
-                        + results.size()
+                        + completed
                         + "\nRecommended next: "
                         + QuizResultStore.recommended().title);
 
@@ -54,14 +55,8 @@ public class QuizController {
         DateTimeFormatter format = DateTimeFormatter.ofPattern("dd MMM HH:mm");
         for (int i = results.size() - 1; i >= Math.max(0, results.size() - 5); i--) {
             QuizResultStore.Result r = results.get(i);
-            addRow(
-                    r.finishedAt().format(format)
-                            + "   "
-                            + r.topic().title
-                            + "   "
-                            + r.correct()
-                            + " / "
-                            + r.total());
+            String when = r.finishedAt() == null ? "Saved" : r.finishedAt().format(format);
+            addRow(when + "   " + r.topic().title + "   " + r.correct() + " / " + r.total());
         }
     }
 

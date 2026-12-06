@@ -98,7 +98,11 @@ public class LoginController {
 
         AuthUiSupport.runBackground(
                 "auth-login-worker",
-                () -> authService.login(email, password),
+                () -> {
+                    Optional<User> loggedIn = authService.login(email, password);
+                    loggedIn.ifPresent(u -> QuizResultStore.loadForUser(u.id()));
+                    return loggedIn;
+                },
                 user -> {
                     setFormBusy(false);
                     if (user.isPresent()) {
@@ -193,7 +197,14 @@ public class LoginController {
         String emailToVerify = pendingEmail;
         AuthUiSupport.runBackground(
                 "auth-verify-worker",
-                () -> authService.completeRegistration(emailToVerify, code),
+                () -> {
+                    AuthService.VerifyOutcome outcome =
+                            authService.completeRegistration(emailToVerify, code);
+                    if (outcome.result() == AuthService.VerifyResult.OK && outcome.user() != null) {
+                        QuizResultStore.loadForUser(outcome.user().id());
+                    }
+                    return outcome;
+                },
                 outcome -> {
                     setModalBusy(false);
                     if (outcome.result() == AuthService.VerifyResult.OK && outcome.user() != null) {

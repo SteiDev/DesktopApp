@@ -22,8 +22,14 @@ public final class Theory {
     };
 
     public static final String[] MODE_NAMES = {
-        "Major (Ionian)", "Dorian", "Phrygian", "Lydian", "Mixolydian",
-        "Natural minor (Aeolian)", "Locrian", "Harmonic minor"
+        "Major (Ionian)",
+        "Dorian",
+        "Phrygian",
+        "Lydian",
+        "Mixolydian",
+        "Natural minor (Aeolian)",
+        "Locrian",
+        "Harmonic minor"
     };
     public static final int[][] MODES = {
         {0, 2, 4, 5, 7, 9, 11},

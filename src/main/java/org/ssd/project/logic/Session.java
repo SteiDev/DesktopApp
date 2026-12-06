@@ -25,6 +25,9 @@ public final class Session {
     public static void login(User user) {
         currentUser = Objects.requireNonNull(user, "user must not be null");
         guest = false;
+        if (!Long.valueOf(user.id()).equals(QuizResultStore.loadedUserId())) {
+            QuizResultStore.loadForUser(user.id());
+        }
     }
 
     /** Updates the active user after profile edits such as username or password changes. */
@@ -37,12 +40,14 @@ public final class Session {
     public static void logout() {
         currentUser = null;
         guest = false;
+        QuizResultStore.clear();
     }
 
     /** Call when "Enter as Guest" is clicked. */
     public static void startGuest() {
         currentUser = null;
         guest = true;
+        QuizResultStore.clear();
     }
 
     /** Call after a successful login, and on logout, to clear guest mode. */

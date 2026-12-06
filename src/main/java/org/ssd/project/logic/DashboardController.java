@@ -32,7 +32,8 @@ public class DashboardController {
         List<AdviceEngine.Advice> advice = AdviceEngine.advise(results);
 
         if (quizzesCompletedLabel != null) {
-            quizzesCompletedLabel.setText("Quizzes Completed: " + results.size());
+            quizzesCompletedLabel.setText(
+                    "Quizzes Completed: " + QuizResultStore.quizzesCompleted());
         }
 
         if (accuracyLabel != null) {
@@ -58,7 +59,7 @@ public class DashboardController {
     }
 
     private void populateAdvice(
-        List<QuizResultStore.Result> results, List<AdviceEngine.Advice> advice) {
+            List<QuizResultStore.Result> results, List<AdviceEngine.Advice> advice) {
         if (recommendationLabel == null) return;
 
         recommendationLabel.setText(AdviceEngine.format(advice, 5));
