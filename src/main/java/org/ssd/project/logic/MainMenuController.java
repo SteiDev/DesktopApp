@@ -37,11 +37,16 @@ public class MainMenuController {
         openExercisesNext = true;
     }
 
+    private static boolean consumeOpenExercisesNext() {
+        boolean value = openExercisesNext;
+        openExercisesNext = false;
+        return value;
+    }
+
     @FXML
     public void initialize() {
-        if (openExercisesNext) showQuizTab();
+        if (consumeOpenExercisesNext()) showQuizTab();
         else showSynthTab();
-        openExercisesNext = false;
 
         if (Session.isGuest()) {
             if (usernameLabel != null) usernameLabel.setText("Guest");

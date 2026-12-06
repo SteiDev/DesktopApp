@@ -56,7 +56,8 @@ public final class QuestionFactory {
         boolean up = rnd.nextBoolean();
         int start = 55 + rnd.nextInt(20);
         int semitones = 1 + rnd.nextInt(12);
-        List<Integer> notes = up ? List.of(start, start + semitones) : List.of(start + semitones, start);
+        List<Integer> notes =
+                up ? List.of(start, start + semitones) : List.of(start + semitones, start);
         return build(
                 QuizTopic.INTERVAL_DIRECTION,
                 "Is the second note higher or lower than the first?",
@@ -151,8 +152,7 @@ public final class QuestionFactory {
         List<String> wrong = new ArrayList<>(pool);
         wrong.remove(correct);
         Collections.shuffle(wrong, rnd);
-        List<String> options =
-                new ArrayList<>(wrong.subList(0, Math.min(count - 1, wrong.size())));
+        List<String> options = new ArrayList<>(wrong.subList(0, Math.min(count - 1, wrong.size())));
         options.add(correct);
         Collections.shuffle(options, rnd);
         return new Question(

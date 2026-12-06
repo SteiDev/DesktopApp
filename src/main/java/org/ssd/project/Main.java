@@ -7,13 +7,16 @@ import javafx.stage.Stage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.ssd.project.accounts.AuthService;
+import org.ssd.project.accounts.IStatsRepository;
 import org.ssd.project.accounts.IUserRepository;
 import org.ssd.project.accounts.SQLiteDatabase;
+import org.ssd.project.accounts.SQLiteStatsRepository;
 import org.ssd.project.accounts.SQLiteUserRepository;
 import org.ssd.project.email.IEmailService;
 import org.ssd.project.email.JakartaMailEmailService;
 import org.ssd.project.email.SmtpConfig;
 import org.ssd.project.logic.MidiPlayer;
+import org.ssd.project.logic.QuizResultStore;
 import org.ssd.project.logic.ResourcePaths;
 import org.ssd.project.logic.ScreenManager;
 import org.ssd.project.logic.SoundEngine;
@@ -31,8 +34,10 @@ public class Main extends Application {
         IEmailService emailService = createEmailService(dotenv);
         SQLiteDatabase db = new SQLiteDatabase();
         IUserRepository userRepo = new SQLiteUserRepository(db);
+        IStatsRepository statsRepo = new SQLiteStatsRepository(db);
 
         AuthService authService = new AuthService(userRepo, emailService);
+        QuizResultStore.configure(statsRepo);
 
         try {
             Font.loadFont(getClass().getResourceAsStream(ResourcePaths.FONT), 20);
@@ -58,6 +63,8 @@ public class Main extends Application {
 
     @Override
     public void stop() {
+        QuizResultStore.shutdown();
+
         if (emailServiceResource != null) {
             try {
                 emailServiceResource.close();
@@ -83,7 +90,6 @@ public class Main extends Application {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
-        System.exit(0);
     }
 
     public static void main(String[] args) {

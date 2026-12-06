@@ -16,6 +16,7 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Popup;
 import javafx.util.Duration;
 import javax.sound.midi.InvalidMidiDataException;
+import javax.sound.midi.MidiUnavailableException;
 
 public final class RecordingControls {
 
@@ -32,7 +33,7 @@ public final class RecordingControls {
     private static final String ROW_HOVER =
             "-fx-background-color: #bfa1db; -fx-text-fill: #1a1523; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 18px; -fx-padding: 8px 12px; -fx-cursor: hand;";
 
-    private final MidiRecorder recorder = MidiRecorder.get();
+    private final MidiRecorder recorder = new MidiRecorder();
     private final Supplier<SoundEngine> engine;
     private final Runnable onStart;
     private final Runnable onPlaybackEnd;
@@ -228,28 +229,23 @@ public final class RecordingControls {
     private void play(RecordingLibrary.Entry entry) {
         stopRecording();
         try {
-            MidiPlayer.get()
-                    .play(
-                            entry.file(),
-                            () -> {
-                                if (onPlaybackEnd != null) onPlaybackEnd.run();
-                                status.setText("Playback finished");
-                            });
+            MidiPlayer.play(
+                    entry.file(),
+                    () -> {
+                        if (onPlaybackEnd != null) onPlaybackEnd.run();
+                        status.setText("Playback finished");
+                    });
             status.setText("Playing " + entry.name());
-        } catch (Exception e) {
+        } catch (MidiUnavailableException | IOException | InvalidMidiDataException e) {
             status.setText("Could not play recording");
         }
     }
 
     private void stopPlayback() {
-        try {
-            MidiPlayer player = MidiPlayer.get();
-            if (player.isPlaying()) {
-                player.stop();
-                if (onPlaybackEnd != null) onPlaybackEnd.run();
-                status.setText("Playback stopped");
-            }
-        } catch (Exception ignored) {
+        if (MidiPlayer.isPlaying()) {
+            MidiPlayer.stop();
+            if (onPlaybackEnd != null) onPlaybackEnd.run();
+            status.setText("Playback stopped");
         }
     }
 }

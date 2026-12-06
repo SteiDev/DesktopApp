@@ -6,11 +6,13 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
+import javax.sound.midi.InvalidMidiDataException;
 import javax.sound.midi.MidiSystem;
 
 public final class RecordingLibrary {
@@ -21,25 +23,37 @@ public final class RecordingLibrary {
             DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");
     private static final DateTimeFormatter LABEL_FORMAT =
             DateTimeFormatter.ofPattern("dd MMM HH:mm:ss");
+    private static final Object LOCK = new Object();
 
     private static Path directory = Paths.get("data", "recordings", "guest");
 
     private RecordingLibrary() {}
 
-    public static synchronized void useOwner(String owner) {
-        String safe = owner == null || owner.isBlank() ? "guest" : owner.replaceAll("[^A-Za-z0-9_-]", "_");
-        directory = Paths.get("data", "recordings", safe);
+    public static void useOwner(String owner) {
+        String safe =
+                owner == null || owner.isBlank()
+                        ? "guest"
+                        : owner.replaceAll("[^A-Za-z0-9_-]", "_");
+        synchronized (LOCK) {
+            directory = Paths.get("data", "recordings", safe);
+        }
     }
 
-    public static synchronized Path newFile() {
-        return directory.resolve(LocalDateTime.now().format(FILE_FORMAT) + ".mid");
+    public static Path newFile() {
+        synchronized (LOCK) {
+            return directory.resolve(LocalDateTime.now().format(FILE_FORMAT) + ".mid");
+        }
     }
 
-    public static synchronized List<Entry> list() {
+    public static List<Entry> list() {
+        Path currentDir;
+        synchronized (LOCK) {
+            currentDir = directory;
+        }
         List<Entry> entries = new ArrayList<>();
-        if (!Files.isDirectory(directory)) return entries;
-        try (Stream<Path> files = Files.list(directory)) {
-            files.filter(f -> f.getFileName().toString().endsWith(".mid"))
+        if (!Files.isDirectory(currentDir)) return entries;
+        try (Stream<Path> files = Files.list(currentDir)) {
+            files.filter(RecordingLibrary::isMidiFile)
                     .forEach(f -> toEntry(f).ifPresent(entries::add));
         } catch (IOException e) {
             return entries;
@@ -48,7 +62,7 @@ public final class RecordingLibrary {
         return entries;
     }
 
-    public static synchronized boolean delete(Path file) {
+    public static boolean delete(Path file) {
         try {
             return Files.deleteIfExists(file);
         } catch (IOException e) {
@@ -56,14 +70,22 @@ public final class RecordingLibrary {
         }
     }
 
+    private static boolean isMidiFile(Path file) {
+        Path fileName = file.getFileName();
+        return fileName != null && fileName.toString().endsWith(".mid");
+    }
+
     private static Optional<Entry> toEntry(Path file) {
+        Path fileNamePath = file.getFileName();
+        if (fileNamePath == null) return Optional.empty();
+        String fileName = fileNamePath.toString();
+        if (fileName.length() < 4) return Optional.empty();
         try {
-            String fileName = file.getFileName().toString();
             String base = fileName.substring(0, fileName.length() - 4);
             LocalDateTime created = LocalDateTime.parse(base, FILE_FORMAT);
             long ms = MidiSystem.getSequence(file.toFile()).getMicrosecondLength() / 1000;
             return Optional.of(new Entry(file, created.format(LABEL_FORMAT), created, ms));
-        } catch (Exception e) {
+        } catch (InvalidMidiDataException | IOException | DateTimeParseException e) {
             return Optional.empty();
         }
     }

@@ -4,8 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import javafx.application.Platform;
-import javafx.concurrent.Task;
+import java.util.concurrent.CompletableFuture;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -18,7 +17,6 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Popup;
-import java.util.concurrent.CompletableFuture;
 
 public class SynthLeadController {
 
@@ -127,7 +125,8 @@ public class SynthLeadController {
                         waves = null;
                         if (w != null) w.close();
                         SoundEngine current = engine;
-                        if (current != null) current.setLiveMute(SoundEngine.Preset.SYNTH_LEAD, false);
+                        if (current != null)
+                            current.setLiveMute(SoundEngine.Preset.SYNTH_LEAD, false);
                     });
         }
 
