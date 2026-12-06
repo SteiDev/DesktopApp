@@ -41,10 +41,10 @@
         </VBox>
     </VBox>
 
-    <!-- Bottom-Left Back Button -->
-    <HBox alignment="CENTER_LEFT" spacing="8.0" style="-fx-cursor: hand;" AnchorPane.bottomAnchor="35.0" AnchorPane.leftAnchor="80.0" fx:id="backButton">
-        <Label text="&lt;-" style="-fx-text-fill: #bfa1db; -fx-font-size: 28px; -fx-font-family: 'Hack', monospace; -fx-effect: dropshadow(three-pass-box, #1a1523, 0, 0, -3, 3);" />
+    <!-- Bottom-Right Back Button -->
+    <HBox fx:id="backButton" alignment="CENTER_RIGHT" spacing="8.0" style="-fx-cursor: hand;" AnchorPane.bottomAnchor="80.0" AnchorPane.rightAnchor="120.0">
         <Label text="Back to Main Menu" style="-fx-text-fill: #bfa1db; -fx-font-size: 28px; -fx-font-family: 'Super Mario World Text Box'; -fx-effect: dropshadow(three-pass-box, #1a1523, 0, 0, -3, 3);" />
+        <Label text="-&gt;" style="-fx-text-fill: #bfa1db; -fx-font-size: 28px; -fx-font-family: 'Hack', monospace; -fx-effect: dropshadow(three-pass-box, #1a1523, 0, 0, -3, 3);" />
     </HBox>
 
 </AnchorPane>

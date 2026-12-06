@@ -13,8 +13,10 @@ import org.ssd.project.accounts.SQLiteUserRepository;
 import org.ssd.project.email.IEmailService;
 import org.ssd.project.email.JakartaMailEmailService;
 import org.ssd.project.email.SmtpConfig;
+import org.ssd.project.logic.MidiPlayer;
 import org.ssd.project.logic.ResourcePaths;
 import org.ssd.project.logic.ScreenManager;
+import org.ssd.project.logic.SoundEngine;
 
 public class Main extends Application {
     private static final Logger log = LoggerFactory.getLogger(Main.class);
@@ -23,6 +25,8 @@ public class Main extends Application {
 
     @Override
     public void start(Stage stage) {
+        SoundEngine.start();
+
         Dotenv dotenv = Dotenv.configure().ignoreIfMissing().load();
         IEmailService emailService = createEmailService(dotenv);
         SQLiteDatabase db = new SQLiteDatabase();
@@ -30,7 +34,6 @@ public class Main extends Application {
 
         AuthService authService = new AuthService(userRepo, emailService);
 
-        // Correct font loading via InputStream
         try {
             Font.loadFont(getClass().getResourceAsStream(ResourcePaths.FONT), 20);
         } catch (Exception e) {
@@ -62,6 +65,25 @@ public class Main extends Application {
                 log.warn("Error closing email service on shutdown: {}", e.toString());
             }
         }
+
+        Thread closer =
+                new Thread(
+                        () -> {
+                            try {
+                                MidiPlayer.shutdown();
+                            } finally {
+                                SoundEngine.shutdown();
+                            }
+                        },
+                        "audio-shutdown");
+        closer.setDaemon(true);
+        closer.start();
+        try {
+            closer.join(1500);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        System.exit(0);
     }
 
     public static void main(String[] args) {

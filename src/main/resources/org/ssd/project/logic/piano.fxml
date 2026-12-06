@@ -33,16 +33,23 @@
         <!-- Pedal & Velocity Control Rail -->
         <HBox alignment="CENTER_LEFT" spacing="30.0" style="-fx-background-color: #3b3542; -fx-padding: 16px 25px; -fx-border-color: #2b2633; -fx-border-width: 3px;">
             <ToggleButton fx:id="sustainPedalToggle" text="SUSTAIN PEDAL" style="-fx-background-color: #4b4459; -fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 15px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;" />
+
             <HBox alignment="CENTER" spacing="12.0">
                 <Label text="VELOCITY:" style="-fx-text-fill: #bfa1db; -fx-font-size: 15px; -fx-font-family: 'Super Mario World Text Box';" />
                 <Slider fx:id="velocitySlider" min="1" max="127" value="95" prefWidth="200.0" style="-fx-cursor: hand;" />
             </HBox>
+
             <HBox alignment="CENTER_LEFT" spacing="8.0">
                 <Label text="LAPTOP KEYS:" style="-fx-text-fill: #bfa1db; -fx-font-size: 15px; -fx-font-family: 'Super Mario World Text Box';" />
                 <Button fx:id="pcOctDownBtn" text="8vb" focusTraversable="false" style="-fx-background-color: #4b4459; -fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 13px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;" />
                 <Button fx:id="pcOctUpBtn" text="8va" focusTraversable="false" style="-fx-background-color: #4b4459; -fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 13px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;" />
                 <Label fx:id="pcRangeLabel" text="C3 - E5" style="-fx-text-fill: #bfa1db; -fx-font-size: 15px; -fx-font-family: 'Super Mario World Text Box';" />
             </HBox>
+
+            <!-- Recording Controls -->
+            <Button fx:id="recordBtn" text="RECORD" style="-fx-background-color: #4b4459; -fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 13px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;" />
+            <Button fx:id="recordingsBtn" text="RECORDINGS" style="-fx-background-color: #4b4459; -fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 13px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;" />
+            <Label fx:id="recordStatusLabel" text="" style="-fx-text-fill: #bfa1db; -fx-font-size: 13px; -fx-font-family: 'Super Mario World Text Box';" />
         </HBox>
 
         <!-- Piano Keyboard Manual -->
