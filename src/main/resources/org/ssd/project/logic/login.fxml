@@ -27,7 +27,7 @@
             <!-- Input Fields -->
             <TextField fx:id="emailField" promptText="Email" style="-fx-background-color: #4b4459; -fx-text-fill: white; -fx-prompt-text-fill: #c5bcd4; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 25px; -fx-pref-height: 62px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-effect: dropshadow(three-pass-box, #1a1523, 0, 0, -5, 5);" />
             
-            <TextField fx:id="usernameField" promptText="Username (for registration)" style="-fx-background-color: #4b4459; -fx-text-fill: white; -fx-prompt-text-fill: #c5bcd4; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 25px; -fx-pref-height: 62px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-effect: dropshadow(three-pass-box, #1a1523, 0, 0, -5, 5);" />
+            <TextField fx:id="usernameField" promptText="Username (register only)" style="-fx-background-color: #4b4459; -fx-text-fill: white; -fx-prompt-text-fill: #c5bcd4; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 25px; -fx-pref-height: 62px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-effect: dropshadow(three-pass-box, #1a1523, 0, 0, -5, 5);" />
             
             <PasswordField fx:id="passwordField" promptText="Password" style="-fx-background-color: #4b4459; -fx-text-fill: white; -fx-prompt-text-fill: #c5bcd4; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 25px; -fx-pref-height: 62px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-effect: dropshadow(three-pass-box, #1a1523, 0, 0, -5, 5);" />
 
