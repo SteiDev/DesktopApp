@@ -40,6 +40,8 @@ public final class SoundEngine {
         final MidiChannel[] channels;
         final AtomicInteger phrase = new AtomicInteger();
         final int[] programs = new int[Preset.values().length];
+        final int[] volumes = new int[Preset.values().length];
+        final boolean[] muted = new boolean[Preset.values().length];
         volatile Listener listener;
 
         EngineState() throws MidiUnavailableException {
@@ -50,11 +52,12 @@ public final class SoundEngine {
                 for (Preset preset : Preset.values()) {
                     channels[preset.channel].programChange(preset.program);
                     programs[preset.ordinal()] = preset.program;
+                    volumes[preset.ordinal()] = 100;
                 }
             } catch (RuntimeException e) {
                 synth.close();
                 throw e;
-            }
+            }     
         }
     }
 
@@ -87,10 +90,27 @@ public final class SoundEngine {
         return initFuture.thenApply(ignored -> new SoundEngine());
     }
 
+    public int volume(Preset preset) {
+        EngineState active = state;
+        return active == null ? 100 : active.volumes[preset.ordinal()];
+    }
+
+    public void setVolume(Preset preset, int value) {
+        EngineState active = state;
+        if (active == null) return;
+        int v = Math.max(0, Math.min(127, value));
+        active.volumes[preset.ordinal()] = v;
+        if (!active.muted[preset.ordinal()]) active.channels[preset.channel].controlChange(7, v);
+        Listener l = active.listener;
+        if (l != null) l.onController(preset, 7, v);
+    }
+
     public void setLiveMute(Preset preset, boolean mute) {
         EngineState active = state;
         if (active == null) return;
-        active.channels[preset.channel].controlChange(7, mute ? 0 : 100);
+        active.muted[preset.ordinal()] = mute;
+        active.channels[preset.channel].controlChange(
+                7, mute ? 0 : active.volumes[preset.ordinal()]);
     }
 
     private static void open(CompletableFuture<Void> result) {

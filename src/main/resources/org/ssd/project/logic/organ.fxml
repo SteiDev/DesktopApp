@@ -2,6 +2,7 @@
 
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Slider?>
 <?import javafx.scene.control.ToggleButton?>
 <?import javafx.scene.layout.AnchorPane?>
 <?import javafx.scene.layout.HBox?>
@@ -11,10 +12,8 @@
 
 <AnchorPane prefHeight="1080.0" prefWidth="1920.0" style="-fx-background-color: #3b3542;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.ssd.project.logic.OrganController">
 
-    <!-- Top-Right Decorative Ring -->
     <Circle centerX="1750.0" centerY="150.0" radius="320.0" stroke="#bfa1db" strokeWidth="4.0" style="-fx-fill: transparent;" opacity="0.35" />
 
-    <!-- Top Navigation Section -->
     <VBox spacing="12.0" AnchorPane.leftAnchor="80.0" AnchorPane.topAnchor="30.0">
         <Label text="Organ" style="-fx-text-fill: #bfa1db; -fx-font-size: 36px; -fx-font-family: 'Super Mario World Text Box'; -fx-effect: dropshadow(three-pass-box, #1a1523, 0, 0, -4, 4);" />
 
@@ -26,7 +25,6 @@
         </HBox>
     </VBox>
 
-    <!-- Main 3-Row Organ Console Box -->
     <VBox spacing="18.0" style="-fx-background-color: #928ba7; -fx-padding: 28px; -fx-border-color: #2b2633; -fx-border-width: 5px; -fx-effect: dropshadow(three-pass-box, #1a1523, 0, 0, -8, 8);" AnchorPane.leftAnchor="80.0" AnchorPane.rightAnchor="80.0" AnchorPane.topAnchor="155.0">
 
         <HBox alignment="CENTER_LEFT" spacing="45.0" style="-fx-background-color: #3b3542; -fx-padding: 14px 20px; -fx-border-color: #2b2633; -fx-border-width: 3px;">
@@ -50,7 +48,15 @@
             </HBox>
         </HBox>
 
-        <!-- ROW 1: SWELL MANUAL -->
+        <HBox alignment="CENTER_LEFT" spacing="25.0" style="-fx-background-color: #3b3542; -fx-padding: 12px 20px; -fx-border-color: #2b2633; -fx-border-width: 3px;">
+            <Label text="VOLUME:" style="-fx-text-fill: #bfa1db; -fx-font-size: 18px; -fx-font-family: 'Super Mario World Text Box';" />
+            <Slider fx:id="volumeSlider" min="0" max="127" value="100" prefWidth="220.0" style="-fx-cursor: hand;" />
+            <Label text="RECORD:" style="-fx-text-fill: #bfa1db; -fx-font-size: 18px; -fx-font-family: 'Super Mario World Text Box'; -fx-padding: 0 0 0 30px;" />
+            <Button fx:id="recordBtn" text="REC" style="-fx-background-color: #4b4459; -fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 14px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;" />
+            <Button fx:id="recordingsBtn" text="RECORDINGS" style="-fx-background-color: #4b4459; -fx-text-fill: #bfa1db; -fx-font-family: 'Super Mario World Text Box'; -fx-font-size: 14px; -fx-border-color: #2b2633; -fx-border-width: 3px; -fx-cursor: hand;" />
+            <Label fx:id="recordStatusLabel" text="" style="-fx-text-fill: #bfa1db; -fx-font-size: 14px; -fx-font-family: 'Super Mario World Text Box';" />
+        </HBox>
+
         <HBox fx:id="swellRow" alignment="CENTER_LEFT" spacing="20.0" style="-fx-background-color: #3b3542; -fx-padding: 14px 20px; -fx-border-color: #2b2633; -fx-border-width: 3px;">
             <VBox alignment="CENTER_LEFT" prefWidth="160.0" spacing="6.0">
                 <Label text="III. SWELL" style="-fx-text-fill: #bfa1db; -fx-font-size: 20px; -fx-font-family: 'Super Mario World Text Box';" />
@@ -64,7 +70,6 @@
             <StackPane fx:id="swellManualContainer" alignment="TOP_LEFT" />
         </HBox>
 
-        <!-- ROW 2: GREAT MANUAL -->
         <HBox fx:id="greatRow" alignment="CENTER_LEFT" spacing="20.0" style="-fx-background-color: #3b3542; -fx-padding: 14px 20px; -fx-border-color: #2b2633; -fx-border-width: 3px;">
             <VBox alignment="CENTER_LEFT" prefWidth="160.0" spacing="6.0">
                 <Label text="II. GREAT" style="-fx-text-fill: #bfa1db; -fx-font-size: 20px; -fx-font-family: 'Super Mario World Text Box';" />
@@ -78,7 +83,6 @@
             <StackPane fx:id="greatManualContainer" alignment="TOP_LEFT" />
         </HBox>
 
-        <!-- ROW 3: CHOIR MANUAL -->
         <HBox fx:id="choirRow" alignment="CENTER_LEFT" spacing="20.0" style="-fx-background-color: #3b3542; -fx-padding: 14px 20px; -fx-border-color: #2b2633; -fx-border-width: 3px;">
             <VBox alignment="CENTER_LEFT" prefWidth="160.0" spacing="6.0">
                 <Label text="I. CHOIR" style="-fx-text-fill: #bfa1db; -fx-font-size: 20px; -fx-font-family: 'Super Mario World Text Box';" />
@@ -94,13 +98,11 @@
 
     </VBox>
 
-    <!-- Bottom-Left Back to Menu Button -->
     <HBox fx:id="backButton" alignment="CENTER_LEFT" spacing="8.0" style="-fx-cursor: hand;" AnchorPane.bottomAnchor="35.0" AnchorPane.leftAnchor="80.0">
         <Label text="&lt;-" style="-fx-text-fill: #bfa1db; -fx-font-size: 28px; -fx-font-family: 'Hack', monospace; -fx-effect: dropshadow(three-pass-box, #1a1523, 0, 0, -3, 3);" />
         <Label text="Back to Main Menu" style="-fx-text-fill: #bfa1db; -fx-font-size: 28px; -fx-font-family: 'Super Mario World Text Box'; -fx-effect: dropshadow(three-pass-box, #1a1523, 0, 0, -3, 3);" />
     </HBox>
 
-    <!-- Loading Screen Overlay -->
     <AnchorPane fx:id="loadingOverlay" style="-fx-background-color: #3b3542;" AnchorPane.topAnchor="0.0" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0">
         <VBox alignment="CENTER" spacing="25.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="400.0">
             <Label text="LOADING ORGAN WORKSPACE..." style="-fx-text-fill: #bfa1db; -fx-font-size: 38px; -fx-font-family: 'Super Mario World Text Box'; -fx-effect: dropshadow(three-pass-box, #1a1523, 0, 0, -4, 4);" />

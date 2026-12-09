@@ -36,6 +36,7 @@ public final class WaveSynth {
     private volatile double alpha = 0.5;
     private volatile boolean running = true;
     private double lowpass;
+    private volatile double gain = 0.8;
 
     public static WaveSynth tryCreate() {
         try {
@@ -44,6 +45,10 @@ public final class WaveSynth {
             e.printStackTrace();
             return null;
         }
+    }
+
+    public void setVolume(int value) {
+        gain = Math.max(0, Math.min(127, value)) / 127.0;
     }
 
     private WaveSynth() throws Exception {
@@ -110,7 +115,7 @@ public final class WaveSynth {
                     mix += s * v.level * v.amp;
                 }
                 lowpass += alpha * (mix * 0.25 - lowpass);
-                short out = (short) Math.max(-32767, Math.min(32767, lowpass * 32767));
+                short out = (short) Math.max(-32767, Math.min(32767, lowpass * gain * 32767));
                 buffer[i * 4] = (byte) out;
                 buffer[i * 4 + 1] = (byte) (out >> 8);
                 buffer[i * 4 + 2] = (byte) out;

@@ -24,6 +24,8 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Popup;
+import javafx.application.Platform;
+import javafx.scene.control.Slider;
 
 public class OrganController {
 
@@ -59,6 +61,7 @@ public class OrganController {
     @FXML private ToggleButton principal8Toggle;
     @FXML private ToggleButton octave4Toggle;
     @FXML private ToggleButton mixtureToggle;
+    @FXML private Slider volumeSlider;
 
     @FXML private Button recordBtn;
     @FXML private Button recordingsBtn;
@@ -188,12 +191,17 @@ public class OrganController {
             loadingOverlay.setVisible(false);
             loadingOverlay.setManaged(false);
         }
-        SoundEngine.start()
-                .thenAccept(
-                        ready -> {
-                            engine = ready;
-                            Platform.runLater(this::applyTremulant);
-                        });
+
+        SoundEngine.start().thenAccept(ready -> {
+            engine = ready;
+            Platform.runLater(() -> {
+                applyTremulant();
+                applyVolume();
+            });
+        });
+        if (volumeSlider != null) {
+            volumeSlider.valueProperty().addListener((obs, o, n) -> applyVolume());
+        }
 
         setupSynthDropdown();
         setupDirectNavButtons();
@@ -266,6 +274,14 @@ public class OrganController {
                                     if (recording != null) recording.close();
                                 }
                             });
+        }
+    }
+
+    private void applyVolume() {
+        SoundEngine current = engine;
+        if (current == null || volumeSlider == null) return;
+        for (SoundEngine.Preset preset : MANUAL_PRESETS) {
+            current.setVolume(preset, (int) volumeSlider.getValue());
         }
     }
 

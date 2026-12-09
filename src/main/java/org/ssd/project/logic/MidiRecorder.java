@@ -33,6 +33,7 @@ public final class MidiRecorder implements SoundEngine.Listener {
             track = sequence.createTrack();
             for (SoundEngine.Preset preset : SoundEngine.Preset.values()) {
                 add(ShortMessage.PROGRAM_CHANGE, preset.channel, soundEngine.program(preset), 0, 0);
+                add(ShortMessage.CONTROL_CHANGE, preset.channel, 7, soundEngine.volume(preset), 0);
             }
             sounding.clear();
             noteEvents = 0;
