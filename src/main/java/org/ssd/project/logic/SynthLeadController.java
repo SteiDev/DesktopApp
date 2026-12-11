@@ -17,6 +17,7 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Popup;
+import javafx.application.Platform;
 
 public class SynthLeadController {
 
@@ -37,6 +38,7 @@ public class SynthLeadController {
 
     @FXML private Slider cutoffSlider;
     @FXML private Slider glideSlider;
+    @FXML private Slider volumeSlider;
 
     @FXML private Button recordBtn;
     @FXML private Button recordingsBtn;
@@ -78,8 +80,20 @@ public class SynthLeadController {
             loadingOverlay.setVisible(false);
             loadingOverlay.setManaged(false);
         }
-        SoundEngine.start().thenAccept(ready -> engine = ready);
-        CompletableFuture.runAsync(() -> waves = WaveSynth.tryCreate());
+
+        SoundEngine.start().thenAccept(ready -> {
+            engine = ready;
+            Platform.runLater(this::applyVolume);
+        });
+
+        if (volumeSlider != null) {
+            volumeSlider.valueProperty().addListener((obs, o, n) -> applyVolume());
+        }
+
+        CompletableFuture.runAsync(() -> {
+            waves = WaveSynth.tryCreate();
+            Platform.runLater(this::applyVolume);
+        });
 
         setupSynthDropdown();
         setupDirectNavButtons();
@@ -152,6 +166,15 @@ public class SynthLeadController {
                             + "-fx-border-width: 3px; "
                             + "-fx-cursor: hand;");
         }
+    }
+
+    private void applyVolume() {
+        if (volumeSlider == null) return;
+        int v = (int) volumeSlider.getValue();
+        SoundEngine current = engine;
+        if (current != null) current.setVolume(SoundEngine.Preset.SYNTH_LEAD, v);
+        WaveSynth w = waves;
+        if (w != null) w.setVolume(v);
     }
 
     private void shiftOctave(int deltaOctaves) {

@@ -16,6 +16,8 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Popup;
+import javafx.scene.control.Slider;
+import javafx.application.Platform;
 
 public class PianoController {
 
@@ -33,6 +35,7 @@ public class PianoController {
     @FXML private Button pcOctDownBtn;
     @FXML private Button pcOctUpBtn;
     @FXML private Label pcRangeLabel;
+    @FXML private Slider volumeSlider;
 
     @FXML private Button recordBtn;
     @FXML private Button recordingsBtn;
@@ -75,7 +78,14 @@ public class PianoController {
             loadingOverlay.setVisible(false);
             loadingOverlay.setManaged(false);
         }
-        SoundEngine.start().thenAccept(ready -> engine = ready);
+
+        SoundEngine.start().thenAccept(ready -> {
+            engine = ready;
+            Platform.runLater(this::applyVolume);
+        });
+        if (volumeSlider != null) {
+            volumeSlider.valueProperty().addListener((obs, o, n) -> applyVolume());
+        }
 
         setupCustomDropdownPopups();
         setupPedalStyling(sustainPedalToggle);
@@ -131,6 +141,13 @@ public class PianoController {
                             + "-fx-border-color: #2b2633; "
                             + "-fx-border-width: 3px; "
                             + "-fx-cursor: hand;");
+        }
+    }
+
+    private void applyVolume() {
+        SoundEngine current = engine;
+        if (current != null && volumeSlider != null) {
+            current.setVolume(SoundEngine.Preset.PIANO, (int) volumeSlider.getValue());
         }
     }
 
